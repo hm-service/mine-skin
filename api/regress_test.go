@@ -127,7 +127,7 @@ func TestAdminCreateUserConflictAndValidation(t *testing.T) {
 }
 
 // 路由兜底：/api/* 的 404 是 JSON，其余路径是纯文本；方法不对回 405 且带 Allow；
-// 这些响应上语言协商头也必须在。
+// 这些响应上语言协商头也必须在，detail 与其它错误走同一套本地化。
 func TestRoutingErrorsAndNegotiationHeaders(t *testing.T) {
 	_, handler := newSite(t)
 
@@ -136,8 +136,11 @@ func TestRoutingErrorsAndNegotiationHeaders(t *testing.T) {
 	if recorder.Code != http.StatusNotFound {
 		t.Fatalf("未知 API 路径状态码 = %d，想要 404", recorder.Code)
 	}
-	if got := detail(t, recorder); got != "Not Found" {
-		t.Errorf("未知 API 路径 detail = %q，想要 %q", got, "Not Found")
+	if got := code(t, recorder); got != "REQUEST_NOT_FOUND" {
+		t.Errorf("未知 API 路径 code = %q，想要 %q", got, "REQUEST_NOT_FOUND")
+	}
+	if got := detail(t, recorder); got != "接口不存在" {
+		t.Errorf("未知 API 路径 detail = %q，想要 %q", got, "接口不存在")
 	}
 	if got := recorder.Header().Get("Content-Type"); got != "application/json; charset=utf-8" {
 		t.Errorf("未知 API 路径 Content-Type = %q", got)
@@ -163,8 +166,11 @@ func TestRoutingErrorsAndNegotiationHeaders(t *testing.T) {
 	if got := recorder.Header().Get("Allow"); got != "GET, HEAD" {
 		t.Errorf("POST /api/library Allow = %q，想要 %q", got, "GET, HEAD")
 	}
-	if got := detail(t, recorder); got != "Method Not Allowed" {
-		t.Errorf("POST /api/library detail = %q，想要 %q", got, "Method Not Allowed")
+	if got := code(t, recorder); got != "REQUEST_METHOD_NOT_ALLOWED" {
+		t.Errorf("POST /api/library code = %q，想要 %q", got, "REQUEST_METHOD_NOT_ALLOWED")
+	}
+	if got := detail(t, recorder); got != "该接口不支持这个请求方法" {
+		t.Errorf("POST /api/library detail = %q，想要 %q", got, "该接口不支持这个请求方法")
 	}
 
 	// 非 API 路径上方法不对同样是 405，但错误体是纯文本
@@ -202,13 +208,16 @@ func TestRoutingErrorsAndNegotiationHeaders(t *testing.T) {
 	if got := recorder.Header().Get("Content-Language"); got != "zh-Hans" {
 		t.Errorf("Content-Language = %q，想要 zh-Hans", got)
 	}
-	// 英文请求下 404 的 detail 也走同一套（404 文案目前两语言同形，这里只确认头）
+	// 英文请求下 404 的 detail 也走同一套：头与文案都跟着 Accept-Language
 	request := httptest.NewRequest(http.MethodGet, "/api/does-not-exist", nil)
 	request.Header.Set("Accept-Language", "en-US,en;q=0.9")
 	english := httptest.NewRecorder()
 	handler.ServeHTTP(english, request)
 	if got := english.Header().Get("Content-Language"); got != "en" {
 		t.Errorf("英文请求 Content-Language = %q，想要 en", got)
+	}
+	if got := detail(t, english); got != "Not found" {
+		t.Errorf("英文请求的 404 detail = %q，想要 %q", got, "Not found")
 	}
 }
 

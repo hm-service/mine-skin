@@ -55,7 +55,7 @@ just build                                 # 先构建前端，再交叉编译 l
 ```bash
 just test        # go test ./... -count=1
 just vet         # go vet ./...
-just check       # vet + test + 前端的 vue-tsc 类型检查（键名写错 / 漏配文案都在这里拦下；缺依赖会按锁文件装一次）
+just check       # vet + test + 前端的 vue-tsc 类型检查（缺依赖会按锁文件装一次；文案键集由前端加载时比对，调用点漏配不在检查内）
 just fmt         # go fmt ./...：只格式化本模块的包
 ```
 

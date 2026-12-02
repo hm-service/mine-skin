@@ -14,6 +14,8 @@
     "library.tab": "tab must be all or favorites",
     "request.json": "Malformed JSON body",
     "request.too-big": "Request body is over 1 MB",
+    "request.method-not-allowed": "Method not allowed",
+    "request.not-found": "Not found",
     "session.issue": "Failed to issue a session credential",
     "store.delete": "Failed to delete texture",
     "store.equip": "Failed to equip texture",

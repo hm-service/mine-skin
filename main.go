@@ -138,16 +138,19 @@ func readInitPassword() string {
 	return password
 }
 
-// checkTimezone 读 TZ：设了就必须是 Go 认得的地名。
-// 名字写错时 Go 会静默退回 UTC，日志时间戳跟着错 —— 宁可在启动时报出来。
-func checkTimezone() error {
+// applyTimezone 定进程时区：TZ 没设就用约定的默认值，设了就必须是 Go 认得的地名。
+// 镜像只装了 tzdata、没有 /etc/localtime，不定的话日志与审计会落成 UTC；
+// 名字写错时 Go 会静默退回 UTC，干脆在启动时报出来。
+func applyTimezone() error {
 	name := os.Getenv("TZ")
 	if name == "" {
-		return nil
+		name = "Asia/Shanghai"
 	}
-	if _, err := time.LoadLocation(name); err != nil {
+	location, err := time.LoadLocation(name)
+	if err != nil {
 		return fmt.Errorf("TZ is not a valid time zone name %q: %w", name, err)
 	}
+	time.Local = location
 	return nil
 }
 
@@ -171,6 +174,11 @@ func newRootHandler(instance *app.App, files fs.FS, limits concurrencyLimits) ht
 
 func main() {
 	initLogger()
+	// 时区要赶在第一条日志之前定下来，否则启动日志与审计会先落成 UTC。
+	if err := applyTimezone(); err != nil {
+		slog.Error("init failed", slog.Any("error", err))
+		os.Exit(1)
+	}
 
 	limits, err := readConcurrencyLimits()
 	if err != nil {
@@ -202,10 +210,6 @@ func main() {
 	}
 	// 初始账号的密码也是凭据：读完就删，别让它留在环境表里。
 	initPassword := readInitPassword()
-	if err := checkTimezone(); err != nil {
-		slog.Error("init failed", slog.Any("error", err))
-		os.Exit(1)
-	}
 
 	instance, err := app.Open(app.Config{
 		DataDir:           os.Getenv("DATA_DIR"),

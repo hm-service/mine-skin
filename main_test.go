@@ -193,16 +193,20 @@ func TestReadInitPasswordUnsetEnv(t *testing.T) {
 	}
 }
 
-// TZ 没设就用系统时区，设了就必须是 Go 认得的地名（退成 UTC 就是静默降级）。
-func TestCheckTimezone(t *testing.T) {
+// TZ 没设就用约定的默认值，设了就用它；名字写错直接失败（退成 UTC 就是静默降级）。
+func TestApplyTimezone(t *testing.T) {
+	previous := time.Local
+	t.Cleanup(func() { time.Local = previous })
+
 	cases := []struct {
 		name    string
 		tz      string
+		want    string
 		wantErr bool
 	}{
-		{name: "没设"},
-		{name: "UTC", tz: "UTC"},
-		{name: "Asia/Shanghai", tz: "Asia/Shanghai"},
+		{name: "没设用默认值", want: "Asia/Shanghai"},
+		{name: "UTC", tz: "UTC", want: "UTC"},
+		{name: "Asia/Shanghai", tz: "Asia/Shanghai", want: "Asia/Shanghai"},
 		{name: "地名写错", tz: "Asia/Shanghi", wantErr: true},
 		{name: "不是地名", tz: "Shanghai", wantErr: true},
 	}
@@ -211,8 +215,18 @@ func TestCheckTimezone(t *testing.T) {
 		t.Run(item.name, func(t *testing.T) {
 			t.Setenv("TZ", item.tz)
 
-			if err := checkTimezone(); (err != nil) != item.wantErr {
-				t.Fatalf("checkTimezone() 报错 = %v，想要报错 = %v", err, item.wantErr)
+			err := applyTimezone()
+			if item.wantErr {
+				if err == nil {
+					t.Fatalf("applyTimezone() = nil，想要报错")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("applyTimezone() 报错: %v", err)
+			}
+			if got := time.Local.String(); got != item.want {
+				t.Errorf("time.Local = %q，想要 %q", got, item.want)
 			}
 		})
 	}

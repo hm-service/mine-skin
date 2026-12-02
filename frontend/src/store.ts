@@ -468,11 +468,15 @@ function createStore() {
           body: JSON.stringify({ assetId: item.id }),
         });
         state.equipped = { skin: me.skin, cape: me.cape };
+        // 只清掉这次确实存进去、且保存期间没被改选的那个槽：
+        // 请求在途时用户还能点卡片，新的选择不能被这一行顺手抹掉
+        if (state.staged[item.category]?.id === item.id) state.staged[item.category] = null;
       }
-      state.staged = { skin: null, cape: null };
       toast(t("toast.saved"));
     } catch (error) {
-      // 保存失败：待保存的选择留着，用户可以重试
+      // 失败时已经写进服务器的槽位不再算待保存，没成功的留着让用户重试
+      if (state.staged.skin?.id === state.equipped.skin?.id) state.staged.skin = null;
+      if (state.staged.cape?.id === state.equipped.cape?.id) state.staged.cape = null;
       toastError(error instanceof Error ? error.message : String(error));
     } finally {
       savingEquip.value = false;

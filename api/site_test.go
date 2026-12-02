@@ -133,6 +133,13 @@ func detail(t *testing.T, recorder *httptest.ResponseRecorder) string {
 	return value
 }
 
+// code 取响应体里的业务错误码（DESIGN 3.6：错误体是 {"code","detail"}）。
+func code(t *testing.T, recorder *httptest.ResponseRecorder) string {
+	t.Helper()
+	value, _ := testenv.Decode(t, recorder)["code"].(string)
+	return value
+}
+
 func object(t *testing.T, parent map[string]any, key string) map[string]any {
 	t.Helper()
 	child, ok := parent[key].(map[string]any)

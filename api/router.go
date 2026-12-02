@@ -10,7 +10,6 @@ import (
 
 	"scoped-skin/api/yggdrasil"
 	"scoped-skin/app"
-	"scoped-skin/httpx"
 )
 
 type Server struct {
@@ -67,7 +66,7 @@ func register(mux *http.ServeMux, routes []route) {
 		mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Allow", value)
 			if strings.HasPrefix(r.URL.Path, "/api/") {
-				httpx.Fail(w, http.StatusMethodNotAllowed, "METHOD_NOT_ALLOWED", "Method Not Allowed")
+				fail(w, r, http.StatusMethodNotAllowed, "request.method-not-allowed")
 				return
 			}
 			http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
@@ -124,7 +123,7 @@ func NewMux(instance *app.App) *http.ServeMux {
 
 func (s *Server) handleNotFound(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(r.URL.Path, "/api/") {
-		httpx.Fail(w, http.StatusNotFound, "NOT_FOUND", "Not Found")
+		fail(w, r, http.StatusNotFound, "request.not-found")
 		return
 	}
 	http.NotFound(w, r)

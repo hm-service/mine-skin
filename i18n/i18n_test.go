@@ -1,11 +1,30 @@
 package i18n_test
 
 import (
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
 	"scoped-skin/i18n"
 )
+
+var placeholderPattern = regexp.MustCompile(`\{\d+\}`)
+
+// 同一键的两份文案必须带同一组占位符：改文案漏一个 {0}、或两栏序号写岔，在这里就会报。
+func TestCatalogPlaceholdersMatch(t *testing.T) {
+	t.Parallel()
+
+	for _, key := range i18n.Keys() {
+		t.Run(key, func(t *testing.T) {
+			zh := placeholderPattern.FindAllString(i18n.T(i18n.ZhHans, key), -1)
+			en := placeholderPattern.FindAllString(i18n.T(i18n.En, key), -1)
+			if !slices.Equal(zh, en) {
+				t.Errorf("占位符不一致：zh %v，en %v", zh, en)
+			}
+		})
+	}
+}
 
 func TestParsePicksFirstSupportedLanguage(t *testing.T) {
 	t.Parallel()

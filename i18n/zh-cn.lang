@@ -14,6 +14,8 @@
     "library.tab": "tab 只能是 all 或 favorites",
     "request.json": "请求体不是合法的 JSON",
     "request.too-big": "请求体不能超过 1 MB",
+    "request.method-not-allowed": "该接口不支持这个请求方法",
+    "request.not-found": "接口不存在",
     "session.issue": "签发登录凭据失败",
     "store.delete": "删除贴图失败",
     "store.equip": "装备贴图失败",
