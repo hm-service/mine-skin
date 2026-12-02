@@ -31,11 +31,9 @@ func writeUserError(w http.ResponseWriter, r *http.Request, err error) {
 	if isStateConflict(err) {
 		status = http.StatusConflict
 	}
-	if text := businessMessage(r, err); text != "" {
-		httpx.Fail(w, status, text)
-		return
+	if !writeBusiness(w, r, status, err) {
+		fail(w, r, http.StatusInternalServerError, "store.user-write")
 	}
-	fail(w, r, http.StatusInternalServerError, "store.user-write")
 }
 
 // isStateConflict 判断错误是不是只有对照当前数据状态才不合法：撞唯一约束、把最后一个

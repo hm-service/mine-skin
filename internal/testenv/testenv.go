@@ -78,11 +78,11 @@ func NewWith(t *testing.T, mutate func(*app.Config)) *app.App {
 	}
 
 	cfg := app.Config{
-		DataDir:       dataDir,
-		Version:       "test",
-		BuiltinFS:     builtin.Files,
-		AdminUsername: Accounts[0].Username,
-		AdminPassword: Accounts[0].Password,
+		DataDir:      dataDir,
+		Version:      "test",
+		BuiltinFS:    builtin.Files,
+		InitUsername: Accounts[0].Username,
+		InitPassword: Accounts[0].Password,
 	}
 	if mutate != nil {
 		mutate(&cfg)

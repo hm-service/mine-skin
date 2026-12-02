@@ -10,7 +10,7 @@ Go 实现的 Minecraft 皮肤站（标准库 `net/http` + `modernc.org/sqlite`�
 
 ## 1. 页面
 
-- `/` 皮肤库主页
+- `/` 皮肤库主页：点卡片选中并预览（琥珀色线框），按「保存更改」才真正装备（绿色线框），按「撤销」丢弃未保存的选择
 
 ![皮肤库](docs/screenshot-library.png)
 ![上传皮肤](docs/screenshot-upload.png)
@@ -26,9 +26,9 @@ Go 实现的 Minecraft 皮肤站（标准库 `net/http` + `modernc.org/sqlite`�
 ## 2. 快速开始
 
 ```bash
-just run                                   # 先构建前端，再以仓库根的 .data 为 DATA_DIR 启动；首次启动建号：admin / devpass123
+just run                                   # 先构建前端，再以仓库根的 .data 为 DATA_DIR 启动；首次启动建号 admin，密码随机生成后打在启动日志里
 # 打开 http://127.0.0.1:8080，未登录会跳转 /auth
-ADMIN_PASSWORD='dev_pass_123' just run     # 覆盖开发密码（仅首次建号时生效；只收字母 / 数字 / 下划线）
+INIT_PASSWORD='dev_pass_123' just run      # 覆盖开发密码（仅首次建号时生效；只收字母 / 数字 / 下划线）
 DATA_DIR=./.data_temp PORT=10080 just run  # 换数据目录与端口另起一份，变量写在 just run 前面
 just build                                 # 先构建前端，再交叉编译 linux/amd64 + linux/arm64 到 .dist/（纯静态，无 cgo）
 ```
@@ -42,7 +42,7 @@ just build                                 # 先构建前端，再交叉编译 l
 
 容器：`docker build -t scoped-skin .`
 
-首次启动会生成初始数据并创建一个管理员账号。不设 `ADMIN_PASSWORD` 时会随机生成一个并把明文写进启动日志（仅此一次）：
+首次启动会生成初始数据并创建一个管理员账号。不设 `INIT_PASSWORD` 时会随机生成一个并把明文写进启动日志（仅此一次）：
 
 ```json
 {"level":"WARN","msg":"first start: generated admin account","username":"admin","password":"…"}
@@ -59,11 +59,11 @@ just check       # vet + test + 前端的 vue-tsc 类型检查（键名写错 / 
 just fmt         # go fmt ./...：只格式化本模块的包
 ```
 
-覆盖率（`go test ./... -cover` 实测）：`i18n` 100%、`httpx` 98.3%、`core` 94.5%、`api/yggdrasil` 93.2%、`api` 86.5%、`db` 85.2%、`app` 71.7%、站点外壳与接线（根包）70.2%；账号校验受恒定 1 秒约束，登录相关用例本身较慢。
+覆盖率（`go test ./... -cover` 实测）：`i18n` 95.3%、`httpx` 95.2%、`core` 93.4%、`api/yggdrasil` 93.5%、`api` 86.5%、`db` 85.8%、`app` 70.0%、站点外壳与接线（根包）58.0%；账号校验受恒定 1 秒约束，登录相关用例本身较慢。
 
 ## 4. 语言与文案
 
-中文是源语言（默认值），英文是另一栏；**键是点号分层的符号名，前后端同一套策略**：后端 `i18n/i18n.go` 的 `catalog`，前端 `frontend/src/locales/app.ts`（跨页共用 + 主应用）与 `locales/admin.ts`（登录页 + 维护页），形状见 `locales/catalog.ts`，运行时在 `frontend/src/i18n.ts` 合并成一张 catalog，每条都写中英两栏。模板里写 `{{ t("library.search-placeholder") }}`，带变量时 `t("toast.equipped", { name })`；业务层只抛键与参数，渲染成哪种语言由 HTTP 层按 `Accept-Language` 决定（见 [DESIGN.md 2.4](DESIGN.md#24-语言)）。键写错不静默：前端 `t()` 的参数类型就是合并后 catalog 的键，键名写错 / 漏配 / 缺栏由 `vue-tsc`（`just check`）拦下；后端 `T()` 原样返回键本身，由 `go test ./i18n/` 守。Yggdrasil 的错误文案由规范固定为英文，不翻译。
+中文是源语言（默认值），英文是另一栏；**键是点号分层的符号名，前后端同一套策略**：语言文件是 JSON，后端在 `i18n/zh-cn.lang` 与 `i18n/en-us.lang`，前端在 `frontend/i18n/`，都随构建进包。模板里写 `{{ t("library.search-placeholder") }}`，带变量时按位置传 `t("library.stats", skins, capes, favorites)`，文案里写 `{0}`、`{1}`…；业务层只抛键与参数，渲染成哪种语言由 HTTP 层按 `Accept-Language` 决定（见 [DESIGN.md 2.4](DESIGN.md#24-语言)）。键写错不静默：查不到就原样返回键名（后端 `T()` 与前端 `t()` 一致），漏配由 `go test ./i18n/` 与前端加载时的键集比对各自守住。Yggdrasil 的错误文案由规范固定为英文，不翻译。
 
 ![皮肤库（英文）](docs/screenshot-library-en.png)
 
@@ -72,8 +72,7 @@ just fmt         # go fmt ./...：只格式化本模块的包
 ```
 main.go  web.go            # 入口（环境变量 → 应用容器 → 路由 → 监听）；web.go 是站点外壳：页面路由表 + go:embed frontend/dist
 justfile  Dockerfile       # 项目命令：frontend / build / run / check / test / vet / fmt / clean；三段容器构建（前端 → Go → 运行时）
-k8s.scoped-skin.yaml       # podman kube play 的 Pod + PVC + ConfigMap（liveness/readiness 探针、只读根、丢全部 capability）
-scoped-skin.kube           # systemd quadlet 模板：Yaml=./k8s.%p.yaml，%p 取单元名（也就是应用名）
+scoped-skin.container      # systemd Quadlet 单元：镜像、数据卷、只读根、丢全部 capability、/livez 健康检查；Secret 从 ~/.env.scoped-skin 读
 api/                       # HTTP 层：中间件（日志 / 并发 / 安全头 / 语言 / 体积上限）、探针、/api/assets/* 的贴图字节、站点 API、yggdrasil/（规范接口）；页面与静态资源不在这里
 app/                       # 应用容器：库 + 令牌表 + 会话 + 密钥 + 审计 + Argon2 闸门，及启动时的权限收紧
 core/                      # 纯逻辑：Argon2id、站点 token、内存会话、RSA、审计、文件权限、离线 UUID、校验

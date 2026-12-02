@@ -9,7 +9,7 @@ import { modelShort, store, thumbnailFor } from "@/store";
 import { shortId } from "@/tags";
 import type { Item } from "@/types";
 
-const props = defineProps<{ item: Item; active: boolean; writable: boolean }>();
+const props = defineProps<{ item: Item; mark: "equipped" | "staged" | ""; writable: boolean }>();
 const emit = defineEmits<{
   (e: "select", item: Item): void;
   (e: "favorite", item: Item): void;
@@ -50,7 +50,8 @@ watch(() => props.item.kind, draw);
 <template>
   <!-- data-id 是给 CDP 验证脚本（shot.mjs 的 --eval）按卡片选元素的稳定钩子，别删 -->
   <article class="card"
-           :class="{ cape: item.category === 'cape', on: active, builtin: item.readonly }"
+           :class="{ cape: item.category === 'cape', builtin: item.readonly,
+                     equipped: mark === 'equipped', staged: mark === 'staged' }"
            role="listitem" :data-id="item.id" @click="emit('select', item)"
            @mouseenter="store.hoverCard(item, $event)" @mouseleave="store.unhoverCard(item)">
     <button v-if="writable" class="fav-btn" :class="{ on: item.favorite }" type="button"
@@ -95,7 +96,13 @@ watch(() => props.item.kind, draw);
 
 .card:hover { transform: translateY(-2px); border-color: var(--line-strong); box-shadow: var(--shadow-pop); }
 
-.card.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+/* 两种线框：绿色是服务器上正在用的，琥珀色是选中了但还没保存的 */
+.card.equipped { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+
+.card.staged {
+  border-color: var(--warn);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--warn) 20%, transparent);
+}
 
 .card .thumb {
   height: 112px;

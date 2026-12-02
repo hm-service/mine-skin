@@ -8,8 +8,8 @@ const other = otherLanguage();
 
 <template>
   <button class="locale-switch" type="button"
-          :title="t('nav.switch-language', { language: other.label })"
-          :aria-label="t('nav.switch-language', { language: other.label })"
+          :title="t('nav.switch-language', other.label)"
+          :aria-label="t('nav.switch-language', other.label)"
           @click="setLocale(other.id)">{{ current.short }}</button>
 </template>
 

@@ -6,10 +6,18 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
 )
+
+// 版本号用日期形式 yyyy.MM.dd-x：发版按天定位，x 是当日第几个，从 1 起。
+func TestVersionFormat(t *testing.T) {
+	if ok, _ := regexp.MatchString(`^\d{4}\.\d{2}\.\d{2}-[1-9]\d*$`, version); !ok {
+		t.Errorf("version = %q，想要 yyyy.MM.dd-x", version)
+	}
+}
 
 // 端口没设用默认值，设了就必须是 1-65535 的整数。
 func TestReadPort(t *testing.T) {
@@ -51,9 +59,8 @@ func TestReadPort(t *testing.T) {
 	}
 }
 
-// HOST 没设用默认值，设了就必须是 IP 或合法的 RFC 1123 主机名。
+// HOST 没设用默认值，设了就必须是 IP。
 func TestReadHost(t *testing.T) {
-	longest := strings.Repeat("a", 63) + "." + strings.Repeat("b", 63) + "." + strings.Repeat("c", 63) + "." + strings.Repeat("d", 61)
 	cases := []struct {
 		name    string
 		host    string
@@ -63,21 +70,14 @@ func TestReadHost(t *testing.T) {
 		{name: "没设用默认值", want: "0.0.0.0"},
 		{name: "IPv4", host: "192.0.2.7", want: "192.0.2.7"},
 		{name: "IPv6", host: "::1", want: "::1"},
-		{name: "主机名", host: "api.example.com", want: "api.example.com"},
-		{name: "单标签主机名", host: "localhost", want: "localhost"},
-		{name: "大写与连字符", host: "My-Host.example", want: "My-Host.example"},
-		{name: "63 字符标签", host: strings.Repeat("a", 63), want: strings.Repeat("a", 63)},
-		{name: "253 字符名", host: longest, want: longest},
-		{name: "254 字符名", host: longest + "a", wantErr: true},
-		{name: "64 字符标签", host: strings.Repeat("a", 64), wantErr: true},
+		{name: "主机名", host: "api.example.com", wantErr: true},
+		{name: "单标签主机名", host: "localhost", wantErr: true},
 		{name: "带空格", host: " 127.0.0.1", wantErr: true},
 		{name: "带斜杠", host: "localhost/", wantErr: true},
 		{name: "带端口", host: "localhost:8080", wantErr: true},
-		{name: "空标签", host: "a..b", wantErr: true},
-		{name: "结尾点", host: "example.com.", wantErr: true},
-		{name: "连字符开头", host: "-host", wantErr: true},
-		{name: "连字符结尾", host: "host-", wantErr: true},
-		{name: "下划线", host: "my_host", wantErr: true},
+		{name: "IPv4 越界", host: "192.0.2.256", wantErr: true},
+		{name: "带网段", host: "192.0.2.0/24", wantErr: true},
+		{name: "带 zone", host: "fe80::1%eth0", wantErr: true},
 	}
 
 	for _, item := range cases {
@@ -101,7 +101,7 @@ func TestReadHost(t *testing.T) {
 	}
 }
 
-// 探针 token 留空表示不设门槛，设了就必须是 16-128 位的字母 / 数字 / 下划线。
+// 探针 token 留空表示不设门槛，设了就必须是 16-64 位的字母 / 数字 / 下划线。
 func TestReadReadyzToken(t *testing.T) {
 	cases := []struct {
 		name    string
@@ -111,9 +111,10 @@ func TestReadReadyzToken(t *testing.T) {
 		{name: "留空不校验"},
 		{name: "正常 token", token: "your_readyz_token"},
 		{name: "16 位下界", token: "0123456789abcdef"},
+		{name: "64 位上界", token: strings.Repeat("a", 64)},
 		{name: "含大写", token: "Your_readyz_token"},
 		{name: "太短", token: "short_token", wantErr: true},
-		{name: "太长", token: strings.Repeat("a", 129), wantErr: true},
+		{name: "太长", token: strings.Repeat("a", 65), wantErr: true},
 		{name: "含连字符", token: "your-readyz-token", wantErr: true},
 		{name: "含空格", token: "your readyz token", wantErr: true},
 	}
@@ -142,7 +143,7 @@ func TestReadReadyzToken(t *testing.T) {
 	}
 }
 
-// 签名密钥 32-128 位，留空表示本次进程随机生成一把。
+// 签名密钥 32-64 位，留空表示本次进程随机生成一把。
 func TestReadSessionSigningKey(t *testing.T) {
 	cases := []struct {
 		name    string
@@ -151,7 +152,8 @@ func TestReadSessionSigningKey(t *testing.T) {
 	}{
 		{name: "留空表示随机生成"},
 		{name: "32 位下界", key: strings.Repeat("a", 32)},
-		{name: "太长", key: strings.Repeat("a", 129), wantErr: true},
+		{name: "64 位上界", key: strings.Repeat("a", 64)},
+		{name: "太长", key: strings.Repeat("a", 65), wantErr: true},
 		{name: "含连字符", key: "someone-very-safe-signing-key-32", wantErr: true},
 	}
 
@@ -179,14 +181,14 @@ func TestReadSessionSigningKey(t *testing.T) {
 	}
 }
 
-// 管理员密码读完同样从环境表里删掉。
-func TestReadAdminPasswordUnsetEnv(t *testing.T) {
-	t.Setenv("ADMIN_PASSWORD", "verify_pass_123")
+// 初始账号密码读完同样从环境表里删掉。
+func TestReadInitPasswordUnsetEnv(t *testing.T) {
+	t.Setenv("INIT_PASSWORD", "verify_pass_123")
 
-	if got := readAdminPassword(); got != "verify_pass_123" {
-		t.Errorf("readAdminPassword() = %q", got)
+	if got := readInitPassword(); got != "verify_pass_123" {
+		t.Errorf("readInitPassword() = %q", got)
 	}
-	if left := os.Getenv("ADMIN_PASSWORD"); left != "" {
+	if left := os.Getenv("INIT_PASSWORD"); left != "" {
 		t.Errorf("读完之后不该还留在环境表里: %q", left)
 	}
 }

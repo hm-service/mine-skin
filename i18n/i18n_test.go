@@ -38,7 +38,7 @@ func TestParsePicksFirstSupportedLanguage(t *testing.T) {
 	}
 }
 
-// 每条文案两种语言都要有，且不能留占位符 %s / %d 之外的半成品。
+// 每条文案两种语言都要有，且不能留空串或换行。
 func TestCatalogHasEveryLanguage(t *testing.T) {
 	t.Parallel()
 

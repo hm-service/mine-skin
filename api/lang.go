@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 
 	"scoped-skin/core"
 	"scoped-skin/httpx"
@@ -31,26 +32,34 @@ func language(r *http.Request) i18n.Lang {
 	return i18n.Default
 }
 
-// fail 写站点 API 的错误体 {"detail": "..."}，文案按请求语言取。
+// errorCode 把文案键换成 HTTP 契约里的业务错误码：大写，点号与连字符换成下划线。
+// 键本身已经是错误的稳定身份，码由它派生，改键时不会漏改码。
+func errorCode(key string) string {
+	return strings.ToUpper(strings.NewReplacer(".", "_", "-", "_").Replace(key))
+}
+
+// fail 写站点 API 的错误体 {"code": "...", "detail": "..."}，文案按请求语言取。
 func fail(w http.ResponseWriter, r *http.Request, status int, key string, args ...any) {
-	httpx.Fail(w, status, i18n.T(language(r), key, args...))
+	httpx.Fail(w, status, errorCode(key), i18n.T(language(r), key, args...))
 }
 
 // unauthorized 是 401 的固定写法（带 WWW-Authenticate），文案同样本地化。
 func unauthorized(w http.ResponseWriter, r *http.Request, key string, args ...any) {
-	httpx.Unauthorized(w, i18n.T(language(r), key, args...))
+	httpx.Unauthorized(w, errorCode(key), i18n.T(language(r), key, args...))
 }
 
-// businessMessage 把 core / db 抛的带键错误渲染成当前语言的文案；不是这两种错误就返回空串。
-func businessMessage(r *http.Request, err error) string {
-	lang := language(r)
+// writeBusiness 把 core / db 抛的带键错误写成 {code, detail}；不是这两种错误就返回 false，
+// 由调用方决定兜底文案。
+func writeBusiness(w http.ResponseWriter, r *http.Request, status int, err error) bool {
 	if conflict, ok := errors.AsType[*core.ConflictError](err); ok {
-		return i18n.T(lang, conflict.Key, conflict.Args...)
+		fail(w, r, status, conflict.Key, conflict.Args...)
+		return true
 	}
 	if invalid, ok := errors.AsType[*core.ValidationError](err); ok {
-		return i18n.T(lang, invalid.Key, invalid.Args...)
+		fail(w, r, status, invalid.Key, invalid.Args...)
+		return true
 	}
-	return ""
+	return false
 }
 
 // isConflict 判断是不是撞唯一约束（撞了回 409，其余字段问题回 400）。

@@ -1,10 +1,10 @@
 # ==========================================
 # 第一阶段：构建前端
 # ==========================================
-FROM --platform=$BUILDPLATFORM node:26.13.0-alpine AS frontend
+FROM --platform=$BUILDPLATFORM node:26.14.0-alpine AS frontend
 
 # 版本在模板生成时注入
-RUN npm install -g pnpm@12.18.0
+RUN npm install -g pnpm@12.25.1
 
 WORKDIR /build/frontend
 
@@ -46,9 +46,7 @@ RUN GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -ldflags="-w -s" -trimpath -o
 # ==========================================
 FROM alpine:3
 
-# Podman 会把 kube 的 httpGet 存活探针翻译成 `curl -f <url> || exit 1` 在容器里执行，
-# 镜像里没有 curl 探针就恒失败，容器会被反复判 unhealthy 后重启。
-RUN apk --no-cache add ca-certificates curl tzdata
+RUN apk --no-cache add ca-certificates tzdata
 
 WORKDIR /app
 

@@ -29,7 +29,7 @@ onMounted(() => maintainStore.load());
       <a class="back-link" href="/">
         <svg class="icon"><use href="#i-back"/></svg>{{ t("nav.back") }}
       </a>
-      <span class="chip">{{ t("maintain.count", { count: store.state.users.length }) }}</span>
+      <span class="chip">{{ t("maintain.count", store.state.users.length) }}</span>
       <span v-if="store.me" class="chip chip-user" :title="'UUID ' + store.me.uuid">
         {{ store.me.playerName }} · {{ store.roleLabel(store.me.role) }}
       </span>
@@ -57,7 +57,7 @@ onMounted(() => maintainStore.load());
             <header class="m-card-head">
               <h2><svg class="icon"><use href="#i-users"/></svg>{{ t("auth.account") }}</h2>
               <span class="m-sub" v-if="store.state.loading">{{ t("common.loading") }}</span>
-              <span class="m-sub" v-else>{{ t("common.count", { count: store.state.users.length }) }}</span>
+              <span class="m-sub" v-else>{{ t("common.count", store.state.users.length) }}</span>
             </header>
             <UserTable/>
           </section>

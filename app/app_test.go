@@ -35,20 +35,20 @@ func openInstance(t *testing.T, mutate func(*Config)) *App {
 	return instance
 }
 
-// 首次启动只建一个管理员账号，密码取自 ADMIN_PASSWORD。
+// 首次启动只建一个管理员账号，密码取自 INIT_PASSWORD。
 func TestFirstStartCreatesSingleAdmin(t *testing.T) {
 	t.Parallel()
 
 	instance := openInstance(t, func(cfg *Config) {
-		cfg.AdminUsername = "root"
-		cfg.AdminPassword = "s3cret_password"
+		cfg.InitUsername = "root"
+		cfg.InitPassword = "s3cret_password"
 	})
 
 	users, err := instance.Store.Users()
 	if err != nil || len(users) != 1 {
 		t.Fatalf("首次启动应当只有 1 个账号，实际 %d (%v)", len(users), err)
 	}
-	// ADMIN_USERNAME 只决定登录名；角色名固定 admin
+	// INIT_USERNAME 只决定登录名；角色名固定 admin
 	admin := users[0]
 	if admin.Username != "root" || admin.Role != "admin" || admin.PlayerName != "admin" {
 		t.Fatalf("管理员账号不对: %+v", admin)
@@ -57,7 +57,7 @@ func TestFirstStartCreatesSingleAdmin(t *testing.T) {
 		t.Errorf("首建管理员的 UUID 应当按角色名 admin 推导，实际 %s", admin.UUID)
 	}
 	if instance.Store.Authenticate("root", "s3cret_password") == nil {
-		t.Fatalf("ADMIN_PASSWORD 没生效")
+		t.Fatalf("INIT_PASSWORD 没生效")
 	}
 	if instance.Store.Authenticate("root", "admin") != nil {
 		t.Fatalf("不该存在默认密码")
@@ -86,7 +86,7 @@ func TestFirstStartGeneratesPasswordWhenUnset(t *testing.T) {
 			continue
 		}
 		message, _ := record["msg"].(string)
-		// 只认「随机生成」那条：设了 ADMIN_PASSWORD 的用例也会打 username=admin，但没有密码字段
+		// 只认「随机生成」那条：设了 INIT_PASSWORD 的用例也会打 username=admin，但没有密码字段
 		if strings.Contains(message, "generated admin account") {
 			password, _ = record["password"].(string)
 		}
@@ -106,11 +106,11 @@ func TestReopenKeepsExistingAccounts(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "data")
 	open := func() *App {
 		instance, err := Open(Config{
-			DataDir:       dir,
-			Version:       "test",
-			BuiltinFS:     builtin.Files,
-			AdminUsername: "root",
-			AdminPassword: "first_password",
+			DataDir:      dir,
+			Version:      "test",
+			BuiltinFS:    builtin.Files,
+			InitUsername: "root",
+			InitPassword: "first_password",
 		})
 		if err != nil {
 			t.Fatalf("Open: %v", err)
@@ -156,7 +156,7 @@ func TestVerifyCredentialsUnderConcurrency(t *testing.T) {
 	t.Parallel()
 
 	instance := openInstance(t, func(cfg *Config) {
-		cfg.AdminPassword = "password_1234"
+		cfg.InitPassword = "password_1234"
 	})
 
 	var group sync.WaitGroup

@@ -21,7 +21,7 @@ import (
 // DATA_DIR 默认 /data。
 const DefaultDataDir = "/data"
 
-// DefaultAdminUsername 是首次启动生成的管理员账号的默认名字（ADMIN_USERNAME 可覆盖）。
+// DefaultAdminUsername 是首次启动生成的管理员账号的默认名字（INIT_USERNAME 可覆盖）。
 const DefaultAdminUsername = "admin"
 
 // ArgonConcurrency 是同时进行的 Argon2id 校验数量上限：
@@ -33,10 +33,10 @@ type Config struct {
 	Version   string
 	BuiltinFS fs.FS
 
-	// AdminUsername / AdminPassword 只在首次启动（账号表为空）时用来建管理员账号；
-	// AdminPassword 留空则随机生成，并把明文打到启动日志里（只此一次）。
-	AdminUsername string
-	AdminPassword string
+	// InitUsername / InitPassword 只在首次启动（账号表为空）时用来建管理员账号；
+	// InitPassword 留空则随机生成，并把明文打到启动日志里（只此一次）。
+	InitUsername string
+	InitPassword string
 
 	// TrustedProxies 是逗号分隔的 IP / CIDR；留空只信本机。
 	TrustedProxies string
@@ -82,7 +82,7 @@ func Open(cfg Config) (*App, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open database: %w", err)
 	}
-	if err := ensureAdmin(store, cfg.AdminUsername, cfg.AdminPassword); err != nil {
+	if err := ensureAdmin(store, cfg.InitUsername, cfg.InitPassword); err != nil {
 		store.Close()
 		return nil, fmt.Errorf("initialize admin account: %w", err)
 	}
@@ -134,7 +134,7 @@ func Open(cfg Config) (*App, error) {
 
 // ensureAdmin 只在账号表为空（首次启动）时建一个管理员账号。
 //
-// 密码优先取 ADMIN_PASSWORD；没给就随机生成一个，这里把明文打到启动日志里 ——
+// 密码优先取 INIT_PASSWORD；没给就随机生成一个，这里把明文打到启动日志里 ——
 // 部署方拿它登录一次，之后就该在 /maintain 里改掉。已有账号时什么都不做，
 // 免得覆盖管理员自己改过的账号。
 func ensureAdmin(store *db.Store, username, password string) error {
@@ -154,7 +154,7 @@ func ensureAdmin(store *db.Store, username, password string) error {
 			return err
 		}
 	}
-	// 角色名固定 admin：这条路径上唯一的输入是 ADMIN_USERNAME（往往是个邮箱），
+	// 角色名固定 admin：这条路径上唯一的输入是 INIT_USERNAME（往往是个邮箱），
 	// 拿它派生角色名只会得到 "adminexamplecom" 这类东西；反正管理员进去就能在 /maintain 改。
 	if _, err := store.CreateUser(username, password, DefaultAdminUsername, "admin"); err != nil {
 		return err
@@ -163,7 +163,7 @@ func ensureAdmin(store *db.Store, username, password string) error {
 		slog.Warn("first start: generated admin account",
 			slog.String("username", username), slog.String("password", password))
 	} else {
-		slog.Info("first start: created admin account from ADMIN_PASSWORD", slog.String("username", username))
+		slog.Info("first start: created admin account from INIT_PASSWORD", slog.String("username", username))
 	}
 	return nil
 }

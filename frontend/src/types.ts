@@ -119,5 +119,7 @@ export interface UsersResponse {
 }
 
 export interface ErrorResponse {
+  /** 业务错误码（后端由文案键派生），前端只在需要按码分支时读它。 */
+  code?: string;
   detail?: string;
 }

@@ -30,7 +30,7 @@ func TestArgonConcurrencyClampedToAtLeastOne(t *testing.T) {
 	ArgonConcurrency = 0
 	t.Cleanup(func() { ArgonConcurrency = original })
 
-	instance := openInstance(t, func(cfg *Config) { cfg.AdminPassword = "password_1234" })
+	instance := openInstance(t, func(cfg *Config) { cfg.InitPassword = "password_1234" })
 	if got := cap(instance.argon); got != 1 {
 		t.Fatalf("信号量容量 = %d，想要 1", got)
 	}
@@ -47,12 +47,12 @@ func TestArgonConcurrencyClampedToAtLeastOne(t *testing.T) {
 	}
 }
 
-// 首次启动：ADMIN_USERNAME 只影响账号登录名，角色名恒为 admin ——
+// 首次启动：INIT_USERNAME 只影响账号登录名，角色名恒为 admin ——
 // 所以像邮箱这种过不了角色名规则（有 @ 与 .）的账号名也能起号。
 func TestFirstAdminPlayerNameIsFixed(t *testing.T) {
 	instance := openInstance(t, func(cfg *Config) {
-		cfg.AdminUsername = "first.admin@example.com"
-		cfg.AdminPassword = "s3cret_password"
+		cfg.InitUsername = "first.admin@example.com"
+		cfg.InitPassword = "s3cret_password"
 	})
 	user := instance.Store.UserByUsername("first.admin@example.com")
 	if user == nil {
@@ -86,7 +86,7 @@ func TestReadyFailsWithoutSigningKeys(t *testing.T) {
 // ResetSessions 要把「uuid 从库里消失」的账号的 Yggdrasil 内存会话一并清掉：
 // accessToken 只活在内存里，不显式作废就会一直有效。
 func TestResetSessionsRevokesSessionsOfVanishedUsers(t *testing.T) {
-	instance := openInstance(t, func(cfg *Config) { cfg.AdminPassword = "password_1234" })
+	instance := openInstance(t, func(cfg *Config) { cfg.InitPassword = "password_1234" })
 
 	steve, err := instance.Store.CreateUser("steve", "steve123", "steve", "normal")
 	if err != nil {

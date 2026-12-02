@@ -14,10 +14,10 @@
 | ---------------------- | ---------------------- | ---------------------------------------------------------- |
 | DATA_DIR               | `/data`                | 数据存储目录：`app.db` 与 `private.pem`                    |
 | TZ                     | `Asia/Shanghai`        | 时区，用于日志时间戳                                       |
-| HOST                   | `0.0.0.0`              | 监听主机                                                   |
+| HOST                   | `0.0.0.0`              | 监听 IP（只收 IP 字面量）                                  |
 | PORT                   | `8080`                 | 监听端口                                                   |
-| ADMIN_USERNAME         | `admin`                | 首次启动建的**管理员账号名**（登录用；角色名固定 `admin`） |
-| ADMIN_PASSWORD         | 空（随机生成）         | 首次启动的管理员密码；留空则随机生成并打到启动日志里。     |
+| INIT_USERNAME          | `admin`                | 首次启动建的**管理员账号名**（登录用；角色名固定 `admin`） |
+| INIT_PASSWORD          | 空（随机生成）         | 首次启动的管理员密码；留空则随机生成并打到启动日志里。     |
 | TRUSTED_PROXIES        | `127.0.0.1/32,::1/128` | 可信反向代理网段，见 [5.5](#55-源-ip-与反向代理)           |
 | READYZ_TOKEN           | 空（不校验）           | `/readyz` 的 `?token=` 门槛（Secret），见 [3.2](#32-readyz) |
 | SESSION_SIGNING_KEY    | 空（随机生成一把）     | 站点凭据的签名密钥（Secret）；留空则本次进程随机生成，重启即全体失效 |
@@ -26,14 +26,14 @@
 | MAX_STATIC_CONCURRENCY | `64`                   | 静态页面与 `/assets/*` 的同时处理上限                      |
 | GOMEMLIMIT             | 不设（Go 自己决定）    | Go 的 GC 软上限；由 Go 运行时解析，应用不校验              |
 
-部署描述（`k8s.scoped-skin.yaml`）只写偏离默认值的那几项：ConfigMap 里是 `TRUSTED_PROXIES`，Secret 里是 `READYZ_TOKEN` 与 `SESSION_SIGNING_KEY`（模板里纯 token 认证用的 `AUTH_TOKEN` 本项目用不到，已删掉）；`DATA_DIR`、`PORT`、`TZ`、`ADMIN_*`、`MAX_*` 都取默认值，需要时再加。`READYZ_TOKEN` 同时出现在 `readinessProbe` 的 `?token=` 里，改的时候两处一起改；这些凭据被读进内存后立刻从进程环境表里删掉，免得子进程继承。
+部署描述是 Quadlet 单元 `scoped-skin.container`，只写偏离默认值的那几项：网络 `apps`、`TRUSTED_PROXIES`、数据卷 `scoped-skin-data:/data`，健康检查打 `/livez`；`DATA_DIR`、`PORT`、`TZ`、`MAX_*` 都取默认值，需要时再加。Secret 走 `EnvironmentFile=%h/.env.%N`，即 `~/.env.scoped-skin`，里面是 `READYZ_TOKEN` 与 `SESSION_SIGNING_KEY`（模板里纯 token 认证用的 `AUTH_TOKEN` 本项目用不到）；健康检查不查 `/readyz`，因此不需要 `READYZ_TOKEN`。这些凭据被读进内存后立刻从进程环境表里删掉，免得子进程继承。
 
 ### 1.2. 首次启动
 
 只做两件事：
 
 1. 创建数据库和密钥，并部署内置资源；
-2. 生成一个管理员账号（`role = admin`）。账号名取 `ADMIN_USERNAME`、密码取 `ADMIN_PASSWORD`，游戏内名称固定 `admin`；
+2. 生成一个管理员账号（`role = admin`）。账号名取 `INIT_USERNAME`、密码取 `INIT_PASSWORD`，游戏内名称固定 `admin`；
 
 ### 1.3. 日志
 
@@ -70,6 +70,8 @@
 
 主页，用于管理玩家的皮肤。三个页面都是 `frontend/` 里的 Vite 入口（`index.html` / `auth.html` / `maintain.html`），一个页面只有一个 URL —— 页面路由表、产物里的其余文件与缓存见 [3.7](#37-静态资源与页面托管)。
 
+点卡片只是选中与 3D 预览，装备不会立刻生效：改动先落在「待保存」里，按「保存更改」才写库（皮肤与披风各调一次 `/api/me/equip`），按「撤销」丢弃未保存的选择并让预览回到当前装备。两个按钮只在有未保存改动时可用，`guest` 只读，看不到它们。卡片用两种线框区分状态：绿色是正在装备的，琥珀色是选中但还没保存的，其余无框。
+
 三个页面共用一层**全局样式**（`frontend/src/style.css`）：设计变量、reset，以及两个以上组件都用到的原语（图标、按钮、输入框、标签 chip、模态框、页面骨架）。只属于某个组件的样式写在它的 `<style scoped>` 里，由 Vue 的作用域属性绑定到该组件的元素；父组件仍能通过这个属性给子组件的**根元素**上样式（卡片里的标签胶囊就是这么染色的），但够不到子组件内部 —— 这条边界决定了样式该放哪一层。
 
 ### 2.2. /auth
@@ -84,7 +86,7 @@
 
 界面文案与后端返回的文案都支持**简体中文**（`zh-Hans`，默认）与**英文**（`en`）两档。前端在每个请求上带 `Accept-Language` 头（值就是当前界面语言），后端按它挑文案、并在响应上回 `Content-Language`；选择存在浏览器本地，不跟账号走。Yggdrasil 那套错误文案是规范定死的英文，不翻译。
 
-两边用**同一套文案策略**：键是点号分层的符号名（`library.search-placeholder`、`valid.username.invalid`），每条同时给中英两栏 —— 后端 `i18n/i18n.go` 的 `catalog`，前端 `frontend/src/locales/app.ts`（跨页共用 + 主应用）与 `frontend/src/locales/admin.ts`（登录页 + 维护页），形状见 `frontend/src/locales/catalog.ts`，运行时在 `frontend/src/i18n.ts` 合并成一张 catalog。键写错不静默：后端 `T()` 原样返回键本身，由 `go test ./i18n/` 守；前端 `t()` 的参数类型就是合并后 catalog 的键，键名写错 / 漏配 / 缺栏由 `vue-tsc` 在 `just check` 里拦下。
+两边用**同一套文案策略**：键是点号分层的符号名（`library.search-placeholder`、`valid.username.invalid`），文案放在 JSON 形式的两份语言文件里 —— 后端 `i18n/zh-cn.lang` 与 `i18n/en-us.lang`，前端 `frontend/i18n/zh-cn.lang` 与 `frontend/i18n/en-us.lang`，都随构建进包、不额外请求。文案里的变量按位置写 `{0}`、`{1}`…，调用处按同样顺序传参（`t("library.stats", skins, capes, favorites)`）；业务层只抛键与参数，渲染成哪种语言由 HTTP 层按 `Accept-Language` 决定。键写错不静默：查不到就原样返回键名（后端 `T()` 与前端 `t()` 一致），漏配由 `go test ./i18n/` 与前端加载时的键集比对各自守住。
 
 ## 3. API
 
@@ -195,7 +197,7 @@ flowchart LR
 
 除上述定义以外的其他 API 端口，通常服务于特定的应用功能，无需详细了解。`POST /api/auth` 用账号密码换 token，是这里唯一不需要 Bearer 的接口；其余都要 `Authorization: Bearer <token>`，否则 `401`；其中 `/api/admin/*` 还要求 `role = admin`，否则 `403`。（`/api/assets/*` 不在此列：它是 [3.4](#34-apiassetsasset_id) 的贴图字节，公开只读、不鉴权。）接口 JSON 的字段名统一用 camelCase（Yggdrasil 的接口按规范本身就是 camelCase）。
 
-返回里所有用户可见的文案（错误 `detail`）按请求的 `Accept-Language` 本地化（见 [2.4 语言](#24-语言)）。
+错误体统一 `{"code": "...", "detail": "..."}`：`code` 是业务错误码（由文案键转大写、点号与连字符改下划线得到，如 `asset.unknown` → `ASSET_UNKNOWN`），`detail` 是所有用户可见的文案，按请求的 `Accept-Language` 本地化（见 [2.4 语言](#24-语言)）。
 
 | 方法   | 路径                             | 鉴权         | 描述                                                                                 |
 | ------ | -------------------------------- | ------------ | ------------------------------------------------------------------------------------ |
@@ -436,7 +438,7 @@ flowchart LR
 | 日志不落文件、审计走 stdout                   | 由容器运行时统一轮转与收集                                                                            | 无内置查看入口                                                                |
 | 贴图管理自建，未实现规范的材质上传接口        | 上传流程需与本站的预检、标签、收藏联动                                                                | 角色属性不返回 `uploadableTextures`，第三方客户端无法直接修改材质             |
 | 每账号最多 8 个令牌，超出先吊销最旧的         | 规范要求服务端限制令牌数；内存表不能随登录次数无界增长                                                | 同一账号开第 9 个客户端时最早那个被静默登出，得重新 `authenticate`            |
-| 存活探针靠镜像里的 `curl` 执行                | podman 把 kube 的 httpGet 翻成在容器内执行的 `curl -f <url>`（失败即退出），装 curl 才能用 k8s 式探针 | 镜像多几个 MB 依赖                                                            |
+| 部署用 Quadlet 单容器，不用 kube Pod          | 一个单元文件管镜像、卷、健康检查与重启，变量集中在 `~/.env.<app>`                                     | 没有 readiness 探针；健康检查只打 `/livez`                                    |
 
 ### 5.8. 用户事件流
 

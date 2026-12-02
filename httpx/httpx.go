@@ -16,8 +16,9 @@ import (
 // application/json; charset=utf-8）。
 const ContentType = "application/json; charset=utf-8"
 
-// Error 是站点 /api/* 的错误体；前端读的是 detail 字段。
+// Error 是站点 /api/* 的错误体：code 是稳定的业务错误码，detail 是按请求语言渲染的文案。
 type Error struct {
+	Code   string `json:"code"`
 	Detail string `json:"detail"`
 }
 
@@ -33,13 +34,13 @@ func Write(w http.ResponseWriter, status int, payload any) {
 	w.Write(body)
 }
 
-func Fail(w http.ResponseWriter, status int, detail string) {
-	Write(w, status, Error{Detail: detail})
+func Fail(w http.ResponseWriter, status int, code, detail string) {
+	Write(w, status, Error{Code: code, Detail: detail})
 }
 
-func Unauthorized(w http.ResponseWriter, detail string) {
+func Unauthorized(w http.ResponseWriter, code, detail string) {
 	w.Header().Set("WWW-Authenticate", "Bearer")
-	Fail(w, http.StatusUnauthorized, detail)
+	Fail(w, http.StatusUnauthorized, code, detail)
 }
 
 // Proxies 决定客户端 IP 从哪里取：只有连接的对端落在可信网段里

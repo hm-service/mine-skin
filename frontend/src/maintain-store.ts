@@ -69,7 +69,7 @@ function validateAccount({ username, playerName, uuid, password }: Omit<Draft, "
   if (password) {
     const length = [...password].length;
     if (length < MIN_PASSWORD_LENGTH || length > MAX_PASSWORD_LENGTH) {
-      return t("valid.password-length", { min: MIN_PASSWORD_LENGTH, max: MAX_PASSWORD_LENGTH });
+      return t("valid.password-length", MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH);
     }
     if (!PASSWORD_PATTERN.test(password)) return t("valid.password-charset");
   }
@@ -194,7 +194,7 @@ function createStore() {
       state.draft = emptyDraft();
       state.draftOpen = false;
       // 新建接口必回 user（api/site_admin.go 的 snapshot），断言一下省得层层判空
-      toast(t("user.created", { name: payload.user!.playerName }));
+      toast(t("user.created", payload.user!.playerName));
     } catch (error) {
       fail(error);
     } finally {
@@ -275,10 +275,10 @@ function createStore() {
   }
 
   async function remove(user: Player): Promise<void> {
-    if (!confirm(t("user.delete-confirm", { name: user.playerName }))) return;
+    if (!confirm(t("user.delete-confirm", user.playerName))) return;
     try {
       applySnapshot(await api<UsersResponse>(`/api/admin/users/${user.uuid}`, { method: "DELETE" }));
-      toast(t("user.deleted", { name: user.playerName }));
+      toast(t("user.deleted", user.playerName));
     } catch (error) {
       fail(error);
     }

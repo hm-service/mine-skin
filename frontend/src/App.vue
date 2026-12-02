@@ -18,8 +18,15 @@ import type { Item } from "@/types";
 /** 渲染窗口前后各多留几行：滚动时不会看到空白，也不至于把几百张卡片都塞进 DOM。 */
 const GRID_OVERSCAN = 3;
 
-const isActive = (item: Item): boolean =>
-  item.category === "skin" ? store.state.skin?.id === item.id : store.state.cape?.id === item.id;
+/**
+ * 卡片线框：绿色 = 服务器上正在装备的，琥珀色 = 选中了但还没保存的，其余无框。
+ * 预览（含 hover）不画框 —— 那只是眼睛看到的，不是状态。
+ */
+const markOf = (item: Item): "equipped" | "staged" | "" => {
+  if (item.id === store.state.equipped[item.category]?.id) return "equipped";
+  if (item.id === store.state.staged[item.category]?.id) return "staged";
+  return "";
+};
 
 // 拖到按钮的子元素（图标、文字）上也会触发 dragleave，认 relatedTarget 才不闪
 function leaveUploadTab(event: DragEvent): void {
@@ -162,15 +169,26 @@ onBeforeUnmount(() => {
               <svg class="icon"><use href="#i-grid"/></svg>{{ t("library.all") }}
             </button>
           </div>
-          <button v-if="store.canUpload" class="tab tab-upload" role="tab"
-                  :class="{ on: store.uploading, over: store.state.uploadOver }"
-                  @click="store.setTab('upload')"
-                  @dragenter.prevent="store.state.uploadOver = true"
-                  @dragover.prevent="store.state.uploadOver = true"
-                  @dragleave="leaveUploadTab"
-                  @drop.prevent="store.dropOnUploadTab($event.dataTransfer?.files?.[0])">
-            <svg class="icon"><use href="#i-upload"/></svg>{{ t("library.upload-skin") }}
-          </button>
+          <div class="panel-actions">
+            <!-- 点卡片只是选中与预览，装备要显式保存；只读身份组看不到这两个按钮 -->
+            <div v-if="store.canWrite" class="equip-actions">
+              <button type="button" class="ghost-btn"
+                      :disabled="!store.hasStagedChanges || store.savingEquip"
+                      @click="store.undoEquip()">{{ t("equip.undo") }}</button>
+              <button type="button" class="primary-btn"
+                      :disabled="!store.hasStagedChanges || store.savingEquip"
+                      @click="store.saveEquip()">{{ t("equip.save") }}</button>
+            </div>
+            <button v-if="store.canUpload" class="tab tab-upload" role="tab"
+                    :class="{ on: store.uploading, over: store.state.uploadOver }"
+                    @click="store.setTab('upload')"
+                    @dragenter.prevent="store.state.uploadOver = true"
+                    @dragover.prevent="store.state.uploadOver = true"
+                    @dragleave="leaveUploadTab"
+                    @drop.prevent="store.dropOnUploadTab($event.dataTransfer?.files?.[0])">
+              <svg class="icon"><use href="#i-upload"/></svg>{{ t("library.upload-skin") }}
+            </button>
+          </div>
         </div>
 
         <div class="library-body">
@@ -210,7 +228,7 @@ onBeforeUnmount(() => {
                 <div class="grid-window" role="list" :aria-label="t('library.textures')"
                      :style="{ transform: 'translateY(' + gridWindow.offset + 'px)' }">
                   <SkinCard v-for="item in gridItems" :key="item.id" :item="item"
-                            :active="isActive(item)" :writable="store.canWrite"
+                            :mark="markOf(item)" :writable="store.canWrite"
                             @select="store.select(item)"
                             @favorite="store.toggleFavorite(item)" @edit="store.editItem(item)"/>
                 </div>
@@ -218,10 +236,10 @@ onBeforeUnmount(() => {
             </div>
 
             <p v-if="!store.uploading && !store.state.items.length" class="placeholder">
-              <span v-if="store.emptyKind === 'search'">{{ t("empty.no-match", { noun: store.emptyNoun }) }}<b
-                v-for="token in store.emptyTokens" :key="token">{{ t("empty.tag", { tag: token }) }}</b>{{ t("empty.no-match-tail", { noun: store.emptyNoun }) }}</span>
-              <span v-else-if="store.emptyKind === 'favorites'">{{ t("empty.no-favorites", { noun: store.emptyNoun }) }}<br>{{ t("empty.favorite-hint") }}</span>
-              <span v-else>{{ t("empty.library", { noun: store.emptyNoun }) }}{{ store.canUpload ? t("empty.upload-hint") : t("common.period") }}</span>
+              <span v-if="store.emptyKind === 'search'">{{ t("empty.no-match", store.emptyNoun) }}<b
+                v-for="token in store.emptyTokens" :key="token">{{ t("empty.tag", token) }}</b>{{ t("empty.no-match-tail", store.emptyNoun) }}</span>
+              <span v-else-if="store.emptyKind === 'favorites'">{{ t("empty.no-favorites", store.emptyNoun) }}<br>{{ t("empty.favorite-hint") }}</span>
+              <span v-else>{{ t("empty.library", store.emptyNoun) }}{{ store.canUpload ? t("empty.upload-hint") : t("common.period") }}</span>
             </p>
 
             <UploadPanel v-if="store.uploading"/>
@@ -285,7 +303,23 @@ onBeforeUnmount(() => {
   font-weight: 600;
 }
 
-.tab-upload { margin-left: auto; border: 1px dashed var(--line-strong); }
+.panel-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+.equip-actions { display: flex; align-items: center; gap: 6px; }
+
+/* 顶栏里的一排按钮比表单里的主按钮矮一档，免得把标题行撑高 */
+.equip-actions .primary-btn { padding: 7px 16px; font-size: 13px; }
+
+.equip-actions .ghost-btn { padding: 6px 12px; }
+
+.equip-actions .ghost-btn:disabled {
+  border-color: var(--line);
+  background: var(--paper);
+  color: var(--ink-faint);
+  cursor: not-allowed;
+}
+
+.tab-upload { border: 1px dashed var(--line-strong); }
 
 .tab-upload:hover { border-color: var(--accent); color: var(--accent-ink); }
 

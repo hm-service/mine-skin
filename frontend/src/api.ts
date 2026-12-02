@@ -24,7 +24,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
     throw new ApiError(payload.detail || t("toast.session-expired"), 401);
   }
   if (!response.ok) {
-    throw new ApiError(payload.detail || t("error.request", { status: response.status }), response.status);
+    throw new ApiError(payload.detail || t("error.request", response.status), response.status);
   }
   return payload;
 }

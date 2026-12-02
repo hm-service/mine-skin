@@ -123,19 +123,19 @@ function focusAndShow(): void {
         <li v-for="(entry, i) in suggestions" :key="entry.action + entry.tag" role="option"
             class="sug-item" :class="{ active: i === index, create: entry.action === 'create' }"
             :title="entry.action === 'create'
-              ? t('tag.create', { tag: entry.tag })
-              : t('tag.usage', { count: entry.count })"
+              ? t('tag.create', entry.tag)
+              : t('tag.usage', entry.count)"
             @mousedown.prevent="apply(entry)">
           <template v-if="entry.action === 'create'">
             <svg class="icon"><use href="#i-plus"/></svg>
-            <span>{{ t("tag.create-quoted", { tag: entry.tag }) }}</span>
+            <span>{{ t("tag.create-quoted", entry.tag) }}</span>
           </template>
           <template v-else>
             <span v-if="entry.from >= 0">
               {{ entry.tag.slice(0, entry.from) }}<mark>{{ entry.tag.slice(entry.from, entry.from + needle.length) }}</mark>{{ entry.tag.slice(entry.from + needle.length) }}
             </span>
             <span v-else>{{ entry.tag }}</span>
-            <span class="sug-count">{{ t("tag.usage", { count: entry.count }) }}</span>
+            <span class="sug-count">{{ t("tag.usage", entry.count) }}</span>
           </template>
         </li>
       </ul>

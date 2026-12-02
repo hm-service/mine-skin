@@ -12,32 +12,32 @@ import (
 
 func TestWriteFailAndUnauthorized(t *testing.T) {
 	recorder := httptest.NewRecorder()
-	httpx.Write(recorder, http.StatusTeapot, httpx.Error{Detail: "hi"})
+	httpx.Write(recorder, http.StatusTeapot, httpx.Error{Code: "TEAPOT", Detail: "hi"})
 	if recorder.Code != http.StatusTeapot {
 		t.Errorf("状态码 = %d，想要 %d", recorder.Code, http.StatusTeapot)
 	}
 	if got := recorder.Header().Get("Content-Type"); got != httpx.ContentType {
 		t.Errorf("Content-Type = %q，想要 %q", got, httpx.ContentType)
 	}
-	if got := recorder.Body.String(); got != `{"detail":"hi"}` {
+	if got := recorder.Body.String(); got != `{"code":"TEAPOT","detail":"hi"}` {
 		t.Errorf("响应体 = %q", got)
 	}
 
 	recorder = httptest.NewRecorder()
-	httpx.Fail(recorder, http.StatusBadRequest, "坏了")
-	if recorder.Code != http.StatusBadRequest || recorder.Body.String() != `{"detail":"坏了"}` {
+	httpx.Fail(recorder, http.StatusBadRequest, "BAD_REQUEST", "坏了")
+	if recorder.Code != http.StatusBadRequest || recorder.Body.String() != `{"code":"BAD_REQUEST","detail":"坏了"}` {
 		t.Errorf("Fail = %d %q", recorder.Code, recorder.Body.String())
 	}
 
 	recorder = httptest.NewRecorder()
-	httpx.Unauthorized(recorder, "Not signed in")
+	httpx.Unauthorized(recorder, "AUTH_REQUIRED", "Not signed in")
 	if recorder.Code != http.StatusUnauthorized {
 		t.Errorf("Unauthorized 状态码 = %d，想要 401", recorder.Code)
 	}
 	if got := recorder.Header().Get("WWW-Authenticate"); got != "Bearer" {
 		t.Errorf("WWW-Authenticate = %q，想要 Bearer", got)
 	}
-	if got := recorder.Body.String(); got != `{"detail":"Not signed in"}` {
+	if got := recorder.Body.String(); got != `{"code":"AUTH_REQUIRED","detail":"Not signed in"}` {
 		t.Errorf("Unauthorized 响应体 = %q", got)
 	}
 }

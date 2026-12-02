@@ -30,7 +30,7 @@ async function submit(): Promise<void> {
   });
   const payload = (await response.json().catch(() => ({}))) as LoginResponse & ErrorResponse;
   if (!response.ok) {
-    throw new Error(payload.detail || t("auth.failed", { status: response.status }));
+    throw new Error(payload.detail || t("auth.failed", response.status));
   }
   setToken(payload.token, payload.player);
   location.replace("/");

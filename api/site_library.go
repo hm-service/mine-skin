@@ -153,7 +153,9 @@ func (s *Server) handlePrecheck(w http.ResponseWriter, r *http.Request) {
 	}
 	kind, err := core.NormalizeKind(payload.Kind)
 	if err != nil {
-		httpx.Fail(w, http.StatusBadRequest, businessMessage(r, err))
+		if !writeBusiness(w, r, http.StatusBadRequest, err) {
+			fail(w, r, http.StatusInternalServerError, "store.upload")
+		}
 		return
 	}
 	data, err := base64.StdEncoding.DecodeString(payload.Data)
@@ -163,11 +165,9 @@ func (s *Server) handlePrecheck(w http.ResponseWriter, r *http.Request) {
 	}
 	normalized, _, _, err := core.NormalizeTexture(kind, data)
 	if err != nil {
-		if text := businessMessage(r, err); text != "" {
-			httpx.Fail(w, http.StatusBadRequest, text)
-			return
+		if !writeBusiness(w, r, http.StatusBadRequest, err) {
+			fail(w, r, http.StatusInternalServerError, "store.upload")
 		}
-		fail(w, r, http.StatusInternalServerError, "store.upload")
 		return
 	}
 	digest := sha256Hex(normalized)
@@ -229,11 +229,9 @@ func (s *Server) handleUploadSkin(w http.ResponseWriter, r *http.Request) {
 		data,
 	)
 	if err != nil {
-		if text := businessMessage(r, err); text != "" {
-			httpx.Fail(w, http.StatusBadRequest, text)
-			return
+		if !writeBusiness(w, r, http.StatusBadRequest, err) {
+			fail(w, r, http.StatusInternalServerError, "store.upload")
 		}
-		fail(w, r, http.StatusInternalServerError, "store.upload")
 		return
 	}
 	s.App.Audit.Write("asset.upload", s.App.ClientIP(r), map[string]any{

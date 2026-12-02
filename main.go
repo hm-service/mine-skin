@@ -11,7 +11,6 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
-	"strings"
 	"syscall"
 	"time"
 
@@ -21,7 +20,8 @@ import (
 )
 
 // version 是根元数据里的 implementationVersion，也是启动日志里的一条。
-const version = "0.2.0"
+// 采用 yyyy.MM.dd-x 的日期形式，x 是当日第 x 个发版，从 1 起。
+const version = "2026.12.02-1"
 
 // shutdownTimeout 是优雅关闭的时限：等在手请求最多等这么久，
 // 超时就强制关掉，进程以 254 退出。
@@ -91,39 +91,17 @@ func readPort() (int, error) {
 	return value, nil
 }
 
-// readHost 读 HOST：没设就绑 0.0.0.0（容器与反代后面都要从外面进来），设了就必须是
-// IP 或合法的 RFC 1123 主机名 —— 带空格、斜杠的值会让 net.JoinHostPort 拼成另一个地址，
-// 宁可在启动时拦下。
+// readHost 读 HOST：没设就绑 0.0.0.0（容器与反代后面都要从外面进来），设了就必须是 IP ——
+// 带空格、斜杠、端口、主机名的值会让 net.JoinHostPort 拼成另一个地址，宁可在启动时拦下。
 func readHost() (string, error) {
 	host := os.Getenv("HOST")
 	if host == "" {
 		return "0.0.0.0", nil
 	}
-	if net.ParseIP(host) == nil && !validHostname(host) {
-		return "", fmt.Errorf("HOST must be an IP address or a valid hostname, got %q", host)
+	if net.ParseIP(host) == nil {
+		return "", fmt.Errorf("HOST must be an IP address, got %q", host)
 	}
 	return host, nil
-}
-
-// validHostname 按 RFC 1123 校验：点分标签各 1-63 字符 [A-Za-z0-9-]、不以连字符起止，总长 <= 253。
-func validHostname(host string) bool {
-	if len(host) > 253 {
-		return false
-	}
-	for label := range strings.SplitSeq(host, ".") {
-		if len(label) == 0 || len(label) > 63 {
-			return false
-		}
-		for i, r := range label {
-			switch {
-			case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9':
-			case r == '-' && i > 0 && i < len(label)-1:
-			default:
-				return false
-			}
-		}
-	}
-	return true
 }
 
 // readSecret 读一个凭据类环境变量：长度与字符集都对得上才收，读完立刻从进程环境表里删掉 ——
@@ -146,17 +124,17 @@ func readSecret(name string, minLength, maxLength int) (string, error) {
 }
 
 // readReadyzToken 读 READYZ_TOKEN：留空表示探针不设门槛。
-func readReadyzToken() (string, error) { return readSecret("READYZ_TOKEN", 16, 128) }
+func readReadyzToken() (string, error) { return readSecret("READYZ_TOKEN", 16, 64) }
 
 // readSessionSigningKey 读 SESSION_SIGNING_KEY：留空表示本次进程随机生成一把，
 // 那样重启之后已签发的凭据全部失效。
-func readSessionSigningKey() (string, error) { return readSecret("SESSION_SIGNING_KEY", 32, 128) }
+func readSessionSigningKey() (string, error) { return readSecret("SESSION_SIGNING_KEY", 32, 64) }
 
-// readAdminPassword 读 ADMIN_PASSWORD：只在首次启动建号时用得上，读完同样从环境表里删掉。
+// readInitPassword 读 INIT_PASSWORD：只在首次启动建号时用得上，读完同样从环境表里删掉。
 // 长度与字符集由建号那一步按账号规则校验，不在这里重复一遍。
-func readAdminPassword() string {
-	password := os.Getenv("ADMIN_PASSWORD")
-	_ = os.Unsetenv("ADMIN_PASSWORD")
+func readInitPassword() string {
+	password := os.Getenv("INIT_PASSWORD")
+	_ = os.Unsetenv("INIT_PASSWORD")
 	return password
 }
 
@@ -222,8 +200,8 @@ func main() {
 	if sessionKey == "" {
 		slog.Warn("SESSION_SIGNING_KEY is not set; issued credentials will not survive a restart")
 	}
-	// 管理员密码也是凭据：读完就删，别让它留在环境表里。
-	adminPassword := readAdminPassword()
+	// 初始账号的密码也是凭据：读完就删，别让它留在环境表里。
+	initPassword := readInitPassword()
 	if err := checkTimezone(); err != nil {
 		slog.Error("init failed", slog.Any("error", err))
 		os.Exit(1)
@@ -233,8 +211,8 @@ func main() {
 		DataDir:           os.Getenv("DATA_DIR"),
 		Version:           version,
 		BuiltinFS:         builtin.Files,
-		AdminUsername:     os.Getenv("ADMIN_USERNAME"),
-		AdminPassword:     adminPassword,
+		InitUsername:      os.Getenv("INIT_USERNAME"),
+		InitPassword:      initPassword,
 		TrustedProxies:    os.Getenv("TRUSTED_PROXIES"),
 		SessionSigningKey: sessionKey,
 		ReadyzToken:       readyzToken,

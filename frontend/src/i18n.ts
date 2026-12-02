@@ -1,17 +1,16 @@
 /**
- * 极简 i18n：与后端 i18n/i18n.go 同一套策略 —— **键是点号分层的符号名，中英两栏**。
+ * 极简 i18n：与后端 `i18n/` 同一套策略 —— **键是点号分层的符号名，语言文件是 JSON**。
  *
  * 用法：
  * - 模板 / 代码里都 `import { t } from "@/i18n"`：`t("upload.drop")`、
- *   带变量就 `t("toast.equipped", { name })`
- * - 文案表按区域拆两份（locales/app.ts / locales/admin.ts），每条形如
- *   `"upload.drop": { zh: "点击或拖入 PNG", en: "Click or drop a PNG" }`
- * - 键写错不静默：t() 的参数类型就是合并后 catalog 的键，vue-tsc 直接报错
+ *   带变量就按位置传 `t("library.stats", skins, capes, favorites)`，文案里写 `{0}`、`{1}`…
+ * - 语言文件在 `frontend/i18n/`（`zh-cn.lang` / `en-us.lang`），随构建进包，不额外请求
+ * - 键写错不静默：查不到就原样回键（后端 `T()` 同样），漏配一眼能看出来
  *
  * 语言选择存在 localStorage，不进账号；切换后直接 reload（文案散在模板里，重载最省事）。
  */
-import { admin as adminCatalog } from "@/locales/admin";
-import { app as appCatalog } from "@/locales/app";
+import enUS from "../i18n/en-us.lang?raw";
+import zhCN from "../i18n/zh-cn.lang?raw";
 
 const STORAGE_KEY = "sms.locale";
 const SOURCE = "zh-Hans";
@@ -23,14 +22,23 @@ export const LANGUAGES = [
 
 export type Locale = (typeof LANGUAGES)[number]["id"];
 
-/** 两张表合并成一张 catalog（跨页共用的键只在 locales/app.ts 里定义一次）。 */
-const catalog = { ...appCatalog, ...adminCatalog };
+type Catalog = Record<string, string>;
 
-/** t() 认得的键名。 */
-export type MessageKey = keyof typeof catalog;
+/** 语言标识 → 文案表。 */
+const catalogs: Record<Locale, Catalog> = {
+  "zh-Hans": JSON.parse(zhCN) as Catalog,
+  en: JSON.parse(enUS) as Catalog,
+};
 
-/** t() 的变量：文案里写成 {name}，这里给什么就换成什么。 */
-export type MessageVars = Record<string, string | number>;
+// 两份语言文件的键集必须一模一样：少一条就在加载时炸出来，不静默回退到中文。
+const sourceKeys = Object.keys(catalogs[SOURCE]);
+const englishKeys = Object.keys(catalogs.en);
+for (const key of sourceKeys) {
+  if (!(key in catalogs.en)) throw new Error(`en-us.lang is missing ${key}`);
+}
+for (const key of englishKeys) {
+  if (!(key in catalogs[SOURCE])) throw new Error(`zh-cn.lang is missing ${key}`);
+}
 
 /** 把浏览器给的 / 存下来的语言串归一成我们支持的两种之一（认不出来返回空串）。 */
 function normalizeLocale(value: string | null | undefined): Locale | "" {
@@ -71,24 +79,20 @@ export function otherLanguage() {
   return LANGUAGES.find((language) => language.id !== current) ?? LANGUAGES[0];
 }
 
-/** 取文案：变量按 {name} 逐个替换；运行时查不到就原样回键，坏键不会被静默吞掉。 */
-export function t(key: MessageKey, vars?: MessageVars): string {
-  const item = catalog[key];
-  if (!item) return key;
-  let out = getLocale() === "en" ? item.en : item.zh;
-  if (vars) {
-    for (const [name, value] of Object.entries(vars)) {
-      out = out.split(`{${name}}`).join(String(value));
-    }
-  }
-  return out;
+/** 取文案：变量按位置替换 {0}、{1}…；运行时查不到就原样回键，坏键不会被静默吞掉。 */
+export function t(key: string, ...args: (string | number)[]): string {
+  let text = catalogs[getLocale()][key];
+  if (text === undefined) return key;
+  args.forEach((value, index) => {
+    text = text.split(`{${index}}`).join(String(value));
+  });
+  return text;
 }
 
 /**
  * 每个页面在挂载前调一次：把 <html lang> 与页面标题换成当前语言。
  *
- * title 传**已经翻好**的标题（调用处写 `t("title.library")`，字典自检才扫得到那个键，
- * 而且只翻这一次）。
+ * title 传**已经翻好**的标题（调用处写 `t("title.library")`）。
  */
 export function applyDocumentLocale(title: string): void {
   document.documentElement.lang = getLocale();

@@ -149,6 +149,7 @@ interface StoreState {
   cape: Item | null;
   backEquipment: BackEquipment;
   equipped: { skin: Item | null; cape: Item | null };
+  staged: { skin: Item | null; cape: Item | null };
   library: TagCount[];
   selectedTags: string[];
   model: Model;
@@ -179,6 +180,7 @@ function createStore() {
     cape: null, // 当前预览的披风条目
     backEquipment: "cape", // 背面显示哪一档：cape | elytra | null（隐藏）。默认「有披风就显示」
     equipped: { skin: null, cape: null }, // /api/me 回传的当前装备
+    staged: { skin: null, cape: null }, // 还没保存的装备选择：点卡片只改这里，按「保存更改」才写库
     library: [], // 已有标签：[{ tag, count }]
     selectedTags: [], // 上传表单选中的标签
     model: "steve", // 上传表单的模型：steve | alex（披风没有模型）
@@ -222,6 +224,10 @@ function createStore() {
   const canWrite = computed(() => roles.canWrite(role.value)); // 收藏 / 装备：guest 只读
   const canDelete = computed(() => roles.canDelete(role.value));
   const roleLabel = computed(() => roles.roleLabel(role.value));
+
+  /** 有没有还没保存的装备改动：有才让「保存更改 / 撤销」可用。 */
+  const hasStagedChanges = computed(() => state.staged.skin !== null || state.staged.cape !== null);
+  const savingEquip = ref(false); // 保存进行中：两个按钮都先禁掉，免得连点
 
   const pendingKind = computed(() => kindOf(state.category, state.model));
 
@@ -300,17 +306,13 @@ function createStore() {
   const statsText = computed(() => {
     const stats = state.stats;
     if (!stats) return t("common.loading");
-    return t("library.stats", {
-      skins: stats.skins,
-      capes: stats.capes,
-      favorites: stats.favorites,
-    });
+    return t("library.stats", stats.skins, stats.capes, stats.favorites);
   });
 
   const paneTitle = computed(() => {
     if (uploading.value) {
       if (state.pending.editing) {
-        return t("library.edit-noun", { noun: state.category === "skin" ? t("noun.skin") : t("noun.cape") });
+        return t("library.edit-noun", state.category === "skin" ? t("noun.skin") : t("noun.cape"));
       }
       return state.category === "skin" ? t("library.upload-skin") : t("library.upload-cape");
     }
@@ -324,8 +326,8 @@ function createStore() {
   const paneCount = computed(() => {
     if (uploading.value) return "";
     return state.query.trim()
-      ? t("library.filtered", { count: state.items.length })
-      : t("common.count", { count: state.items.length });
+      ? t("library.filtered", state.items.length)
+      : t("common.count", state.items.length);
   });
 
   const emptyKind = computed<"search" | "favorites" | "none">(() => {
@@ -381,18 +383,14 @@ function createStore() {
     const size = `${(pending.size / 1024).toFixed(1)} KB`;
     const head = pending.id
       ? `${size} · sha256 ${pending.id.slice(0, 12)}…`
-      : t("upload.checking", { size });
+      : t("upload.checking", size);
     const existing = pending.registered;
-    if (!existing) return { title: pending.name, detail: t("upload.never", { head }) };
-    if (existing.readonly) return { title: pending.name, detail: t("upload.builtin-readonly", { head }) };
+    if (!existing) return { title: pending.name, detail: t("upload.never", head) };
+    if (existing.readonly) return { title: pending.name, detail: t("upload.builtin-readonly", head) };
     const tags = existing.tags.length ? existing.tags.join(" / ") : t("common.none");
     return {
       title: pending.name,
-      detail: t("upload.existing", {
-        head,
-        tags,
-        model: modelLabel(existing),
-      }),
+      detail: t("upload.existing", head, tags, modelLabel(existing)),
     };
   });
 
@@ -438,33 +436,54 @@ function createStore() {
 
   /* ── 选择 / 装备 / 收藏 / 删除 ───────────────────────────────── */
 
-  async function equip(item: Item): Promise<void> {
-    try {
-      const me = await api<MeResponse>("/api/me/equip", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ assetId: item.id }),
-      });
-      state.equipped = { skin: me.skin, cape: me.cape };
-    } catch (error) {
-      toastError(error instanceof Error ? error.message : String(error));
-    }
-  }
-
+  /**
+   * 选卡片只改预览与「待保存」的选择，不写库：要按「保存更改」才生效（见 saveEquip）。
+   * 换披风只换贴图，不动「披风 / 鞘翅 / 隐藏」这一档：那是用户按出来的显示选择，
+   * 挑一张新披风就把它冲掉会很难用（鞘翅用的也是这张贴图，切完贴图它还得在）。
+   */
   function select(item: Item, { persist = true }: { persist?: boolean } = {}): void {
     // 不移除悬浮面板：鼠标还停在卡片上，选中不该把详情收走（滚列表 / 换页时才收）
     if (item.category === "skin") {
       state.skin = item;
     } else {
       state.cape = item;
-      // 换披风只换贴图，不动「披风 / 鞘翅 / 隐藏」这一档：那是用户按出来的显示选择，
-      // 挑一张新披风就把它冲掉会很难用（鞘翅用的也是这张贴图，切完贴图它还得在）。
-      // guest 是只读身份组：只能预览，不用提示「已穿上」
-      if (canWrite.value) {
-        toast(t("toast.equipped", { name: item.tags?.length ? item.tags.join(" · ") : shortId(item) }));
-      }
     }
-    if (persist && canWrite.value) void equip(item);
+    // 自动选中（persist: false）与 guest 只读都不产生待保存改动
+    if (!persist || !canWrite.value) return;
+    const saved = state.equipped[item.category];
+    state.staged[item.category] = saved?.id === item.id ? null : item;
+  }
+
+  /** 把待保存的选择写到服务器：皮肤与披风各调一次（接口一次只收一个贴图）。 */
+  async function saveEquip(): Promise<void> {
+    if (!canWrite.value || savingEquip.value) return;
+    const pending = [state.staged.skin, state.staged.cape].filter((item): item is Item => item !== null);
+    if (!pending.length) return;
+    savingEquip.value = true;
+    try {
+      for (const item of pending) {
+        const me = await api<MeResponse>("/api/me/equip", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ assetId: item.id }),
+        });
+        state.equipped = { skin: me.skin, cape: me.cape };
+      }
+      state.staged = { skin: null, cape: null };
+      toast(t("toast.saved"));
+    } catch (error) {
+      // 保存失败：待保存的选择留着，用户可以重试
+      toastError(error instanceof Error ? error.message : String(error));
+    } finally {
+      savingEquip.value = false;
+    }
+  }
+
+  /** 撤销未保存的选择：预览与待保存状态都回到服务器上的装备。 */
+  function undoEquip(): void {
+    if (state.staged.skin) state.skin = state.equipped.skin;
+    if (state.staged.cape) state.cape = state.equipped.cape;
+    state.staged = { skin: null, cape: null };
   }
 
   async function toggleFavorite(item: Item): Promise<void> {
@@ -495,11 +514,8 @@ function createStore() {
     }
     const noun = item.category === "skin" ? t("noun.skin") : t("noun.cape");
     const prompt = wearers.length
-      ? t("asset.delete-in-use", {
-          count: wearers.length,
-          names: wearers.map((user) => user.playerName).join("、"),
-        })
-      : t("confirm.delete", { noun });
+      ? t("asset.delete-in-use", wearers.length, wearers.map((user) => user.playerName).join("、"))
+      : t("confirm.delete", noun);
     if (!confirm(prompt)) return false;
     try {
       const payload = await api<DeleteItemResponse>(`/api/items/${item.id}`, { method: "DELETE" });
@@ -509,10 +525,15 @@ function createStore() {
         state.cape = null;
         state.backEquipment = null;
       }
+      // 删掉的贴图不能留在「待保存」或「已装备」里，否则撤销 / 保存会指向一条不存在的记录
+      if (state.staged.skin?.id === item.id) state.staged.skin = null;
+      if (state.staged.cape?.id === item.id) state.staged.cape = null;
+      if (state.equipped.skin?.id === item.id) state.equipped.skin = null;
+      if (state.equipped.cape?.id === item.id) state.equipped.cape = null;
       if (payload.stats) state.stats = payload.stats;
       await refresh();
       await loadTags();
-      toast(wearers.length ? t("asset.deleted-unequipped", { count: wearers.length }) : t("toast.deleted"));
+      toast(wearers.length ? t("asset.deleted-unequipped", wearers.length) : t("toast.deleted"));
       return true;
     } catch (error) {
       toastError(error instanceof Error ? error.message : String(error));
@@ -608,11 +629,11 @@ function createStore() {
     if (!clean || hasTag(state.selectedTags, clean)) return;
     // 与后端一致的上限：最多 8 个、单条最长 32 字符
     if ([...clean].length > MAX_TAG_LENGTH) {
-      toast(t("tag.too-long", { count: MAX_TAG_LENGTH }));
+      toast(t("tag.too-long", MAX_TAG_LENGTH));
       return;
     }
     if (state.selectedTags.length >= MAX_TAGS) {
-      toast(t("tag.max", { count: MAX_TAGS }));
+      toast(t("tag.max", MAX_TAGS));
       return;
     }
     state.selectedTags.push(clean);
@@ -738,7 +759,7 @@ function createStore() {
     let file: File;
     try {
       const response = await fetch(item.textureUrl);
-      if (!response.ok) throw new Error(t("error.request", { status: response.status }));
+      if (!response.ok) throw new Error(t("error.request", response.status));
       const blob = await response.blob();
       file = new File([blob], `${shortId(item).slice(1)}.png`, { type: "image/png" });
     } catch (error) {
@@ -775,7 +796,7 @@ function createStore() {
     const category = categoryOfSize(size);
     if (state.category !== category) {
       state.category = category;
-      toast(t("upload.detected", { noun: category === "skin" ? t("noun.skin") : t("noun.cape") }));
+      toast(t("upload.detected", category === "skin" ? t("noun.skin") : t("noun.cape")));
     }
     if (!uploading.value) await setTab("upload");
     await setPendingFile(file);
@@ -849,6 +870,8 @@ function createStore() {
     canUpload,
     canWrite,
     roleLabel,
+    hasStagedChanges,
+    savingEquip,
     // 派生
     uploading,
     pendingKind,
@@ -873,6 +896,8 @@ function createStore() {
     loadMe,
     refresh,
     select,
+    saveEquip,
+    undoEquip,
     toggleFavorite,
     remove,
     setTab,
