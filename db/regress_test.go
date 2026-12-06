@@ -9,9 +9,9 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	"scoped-skin/builtin"
-	"scoped-skin/core"
-	"scoped-skin/db"
+	"mine-skin/builtin"
+	"mine-skin/core"
+	"mine-skin/db"
 )
 
 // 回归（最后一个管理员不可降级）：库里只剩 1 个 admin 时，改成 guest 和 normal

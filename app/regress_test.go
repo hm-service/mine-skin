@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"scoped-skin/builtin"
+	"mine-skin/builtin"
 )
 
 // TRUSTED_PROXIES 写错时启动必须失败，不能默默退回默认值（那会让公网部署以为

@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"time"
 
-	"scoped-skin/core"
-	"scoped-skin/db"
+	"mine-skin/core"
+	"mine-skin/db"
 )
 
 // modelMetadata 把库里的 kind 映射成规范里的材质模型：

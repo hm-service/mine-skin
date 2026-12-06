@@ -1,4 +1,4 @@
-# Scoped Skin · 私域 Minecraft 皮肤站
+# Mine Skin · 私域 Minecraft 皮肤站
 
 Go 实现的 Minecraft 皮肤站（标准库 `net/http` + `modernc.org/sqlite`）：贴图的浏览 / 收藏 / 上传与实时 3D 预览，外加 Yggdrasil（authlib-injector 兼容）认证。前后端经 `go:embed` 编成一个静态二进制，运行时不依赖外部文件，界面与接口文案支持中英两档。
 
@@ -40,7 +40,7 @@ just build                                 # 先构建前端，再交叉编译 l
 
 改前端也可以 `cd frontend && pnpm dev`：Vite dev server 自己出页面（地址是 `/auth.html` 这种），`/api`、`/livez`、`/readyz` 反代到 127.0.0.1:8080。
 
-容器：`docker build -t scoped-skin .`
+容器：`docker build -t mine-skin .`
 
 首次启动会生成初始数据并创建一个管理员账号。不设 `INIT_PASSWORD` 时会随机生成一个并把明文写进启动日志（仅此一次）：
 
@@ -72,7 +72,7 @@ just fmt         # go fmt ./...：只格式化本模块的包
 ```
 main.go  web.go            # 入口（环境变量 → 应用容器 → 路由 → 监听）；web.go 是站点外壳：页面路由表 + go:embed frontend/dist
 justfile  Dockerfile       # 项目命令：frontend / build / run / check / test / vet / fmt / clean；三段容器构建（前端 → Go → 运行时）
-scoped-skin.container      # systemd Quadlet 单元：镜像、数据卷、只读根、丢全部 capability、/livez 健康检查；Secret 从 ~/.env.scoped-skin 读
+mine-skin.container      # systemd Quadlet 单元：镜像、数据卷、只读根、丢全部 capability、/livez 健康检查；Secret 从 ~/.env.mine-skin 读
 api/                       # HTTP 层：中间件（日志 / 并发 / 安全头 / 语言 / 体积上限）、探针、/api/assets/* 的贴图字节、站点 API、yggdrasil/（规范接口）；页面与静态资源不在这里
 app/                       # 应用容器：库 + 令牌表 + 会话 + 密钥 + 审计 + Argon2 闸门，及启动时的权限收紧
 core/                      # 纯逻辑：Argon2id、站点 token、内存会话、RSA、审计、文件权限、离线 UUID、校验

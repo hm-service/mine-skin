@@ -11,8 +11,8 @@ import (
 	"sync"
 	"testing"
 
-	"scoped-skin/builtin"
-	"scoped-skin/core"
+	"mine-skin/builtin"
+	"mine-skin/core"
 )
 
 // openInstance 起一个真实实例（内置资源照灌，不播种任何测试账号）。

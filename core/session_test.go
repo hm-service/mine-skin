@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"scoped-skin/core"
+	"mine-skin/core"
 )
 
 func TestSessionsLifecycle(t *testing.T) {

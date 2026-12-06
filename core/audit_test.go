@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"scoped-skin/core"
+	"mine-skin/core"
 )
 
 // captureLog 把默认 slog 输出接到内存里，返回读日志的函数。

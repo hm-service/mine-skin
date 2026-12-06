@@ -3,8 +3,8 @@ package api
 import (
 	"net/http"
 
-	"scoped-skin/db"
-	"scoped-skin/httpx"
+	"mine-skin/db"
+	"mine-skin/httpx"
 )
 
 // skin / cape 是完整贴图条目，没装备就是 null（Python 版同理：只有装了才去查库）。

@@ -12,7 +12,7 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	"scoped-skin/core"
+	"mine-skin/core"
 )
 
 const schema = `

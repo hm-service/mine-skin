@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"strings"
 
-	"scoped-skin/core"
-	"scoped-skin/httpx"
+	"mine-skin/core"
+	"mine-skin/httpx"
 )
 
 // maxProfileLookup 是单次批量查询的角色数上限（规范：必须设上限，且至少为 2）。

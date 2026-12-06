@@ -13,9 +13,9 @@ import (
 	"sync"
 	"time"
 
-	"scoped-skin/core"
-	"scoped-skin/db"
-	"scoped-skin/httpx"
+	"mine-skin/core"
+	"mine-skin/db"
+	"mine-skin/httpx"
 )
 
 // DATA_DIR 默认 /data。

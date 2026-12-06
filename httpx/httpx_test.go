@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"scoped-skin/httpx"
+	"mine-skin/httpx"
 )
 
 func request(remoteAddr string, headers map[string]string) *http.Request {

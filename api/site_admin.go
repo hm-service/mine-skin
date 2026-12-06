@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"sort"
 
-	"scoped-skin/core"
-	"scoped-skin/db"
-	"scoped-skin/httpx"
+	"mine-skin/core"
+	"mine-skin/db"
+	"mine-skin/httpx"
 )
 
 // adminSnapshot 是维护页用的整份快照：用户列表 + 调用者自己的 uuid

@@ -10,7 +10,7 @@ import (
 	"slices"
 	"strings"
 
-	"scoped-skin/i18n"
+	"mine-skin/i18n"
 )
 
 // 字段的枚举量与上限。

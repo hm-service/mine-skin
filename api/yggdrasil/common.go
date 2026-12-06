@@ -14,8 +14,8 @@ import (
 	"slices"
 	"strings"
 
-	"scoped-skin/app"
-	"scoped-skin/httpx"
+	"mine-skin/app"
+	"mine-skin/httpx"
 )
 
 type Server struct {

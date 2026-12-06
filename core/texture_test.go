@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"scoped-skin/core"
-	"scoped-skin/i18n"
+	"mine-skin/core"
+	"mine-skin/i18n"
 )
 
 // pngHeader 造一段「头部合法」的 PNG 字节：只有 IHDR、没有图像数据，

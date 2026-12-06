@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
-	"scoped-skin/api"
-	"scoped-skin/api/yggdrasil"
-	"scoped-skin/core"
-	"scoped-skin/internal/testenv"
+	"mine-skin/api"
+	"mine-skin/api/yggdrasil"
+	"mine-skin/core"
+	"mine-skin/internal/testenv"
 )
 
 // 管理员动过某个账号（删号 / 改 UUID / 改凭据）时，会按 uuid 把这个账号

@@ -26,7 +26,7 @@
 | MAX_STATIC_CONCURRENCY | `64`                   | 静态页面与 `/assets/*` 的同时处理上限                      |
 | GOMEMLIMIT             | 不设（Go 自己决定）    | Go 的 GC 软上限；由 Go 运行时解析，应用不校验              |
 
-部署描述是 Quadlet 单元 `scoped-skin.container`，只写偏离默认值的那几项：网络 `apps`、`TRUSTED_PROXIES`、数据卷 `scoped-skin-data:/data`，健康检查打 `/livez`；`DATA_DIR`、`PORT`、`TZ`、`MAX_*` 都取默认值，需要时再加。Secret 走 `EnvironmentFile=%h/.env.%N`，即 `~/.env.scoped-skin`，里面是 `READYZ_TOKEN` 与 `SESSION_SIGNING_KEY`（模板里纯 token 认证用的 `AUTH_TOKEN` 本项目用不到）；健康检查不查 `/readyz`，因此不需要 `READYZ_TOKEN`。这些凭据被读进内存后立刻从进程环境表里删掉，免得子进程继承。
+部署描述是 Quadlet 单元 `mine-skin.container`，只写偏离默认值的那几项：网络 `apps`、`TRUSTED_PROXIES`、数据卷 `mine-skin-data:/data`，健康检查打 `/livez`；`DATA_DIR`、`PORT`、`TZ`、`MAX_*` 都取默认值，需要时再加。Secret 走 `EnvironmentFile=%h/.env.%N`，即 `~/.env.mine-skin`，里面是 `READYZ_TOKEN` 与 `SESSION_SIGNING_KEY`（模板里纯 token 认证用的 `AUTH_TOKEN` 本项目用不到）；健康检查不查 `/readyz`，因此不需要 `READYZ_TOKEN`。这些凭据被读进内存后立刻从进程环境表里删掉，免得子进程继承。
 
 ### 1.2. 首次启动
 

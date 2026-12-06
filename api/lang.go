@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"strings"
 
-	"scoped-skin/core"
-	"scoped-skin/httpx"
-	"scoped-skin/i18n"
+	"mine-skin/core"
+	"mine-skin/httpx"
+	"mine-skin/i18n"
 )
 
 type langKey struct{}

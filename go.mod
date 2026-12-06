@@ -1,4 +1,4 @@
-module scoped-skin
+module mine-skin
 
 go 1.27.4
 

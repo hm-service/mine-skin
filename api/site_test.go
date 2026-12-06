@@ -20,10 +20,10 @@ import (
 	"strings"
 	"testing"
 
-	"scoped-skin/api"
-	"scoped-skin/app"
-	"scoped-skin/core"
-	"scoped-skin/internal/testenv"
+	"mine-skin/api"
+	"mine-skin/app"
+	"mine-skin/core"
+	"mine-skin/internal/testenv"
 )
 
 func newSite(t *testing.T) (*app.App, http.Handler) {

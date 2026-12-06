@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"scoped-skin/app"
-	"scoped-skin/builtin"
-	"scoped-skin/core"
+	"mine-skin/app"
+	"mine-skin/builtin"
+	"mine-skin/core"
 )
 
 var (

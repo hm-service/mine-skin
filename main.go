@@ -14,9 +14,9 @@ import (
 	"syscall"
 	"time"
 
-	"scoped-skin/api"
-	"scoped-skin/app"
-	"scoped-skin/builtin"
+	"mine-skin/api"
+	"mine-skin/app"
+	"mine-skin/builtin"
 )
 
 // version 是根元数据里的 implementationVersion，也是启动日志里的一条。

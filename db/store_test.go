@@ -19,9 +19,9 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	"scoped-skin/builtin"
-	"scoped-skin/core"
-	"scoped-skin/db"
+	"mine-skin/builtin"
+	"mine-skin/core"
+	"mine-skin/db"
 )
 
 func openStore(t *testing.T) *db.Store {

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"scoped-skin/core"
+	"mine-skin/core"
 )
 
 // password_hash 使用 Argon2id，参数 m=19456、t=2、p=1。

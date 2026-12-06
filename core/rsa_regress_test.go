@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"scoped-skin/core"
+	"mine-skin/core"
 )
 
 // 回归（私钥存在但读不动）：LoadSigningKeys 曾把任何 os.ReadFile 错误都当成

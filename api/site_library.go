@@ -11,9 +11,9 @@ import (
 	"net/url"
 	"slices"
 
-	"scoped-skin/core"
-	"scoped-skin/db"
-	"scoped-skin/httpx"
+	"mine-skin/core"
+	"mine-skin/db"
+	"mine-skin/httpx"
 )
 
 // 分块读，块大小照 Python 版的 READ_CHUNK_BYTES 来。

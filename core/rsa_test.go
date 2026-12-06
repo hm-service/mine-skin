@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"scoped-skin/core"
+	"mine-skin/core"
 )
 
 // 用给定 PEM 公钥按规范（SHA1withRSA）验签。

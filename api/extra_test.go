@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"scoped-skin/api"
-	"scoped-skin/core"
-	"scoped-skin/internal/testenv"
+	"mine-skin/api"
+	"mine-skin/core"
+	"mine-skin/internal/testenv"
 )
 
 // 直接把原始字符串当请求体发出去（testenv.Do 会把 body 序列化成 JSON，

@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"scoped-skin/api/yggdrasil"
-	"scoped-skin/app"
+	"mine-skin/api/yggdrasil"
+	"mine-skin/app"
 )
 
 type Server struct {

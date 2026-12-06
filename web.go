@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"scoped-skin/api/yggdrasil"
+	"mine-skin/api/yggdrasil"
 )
 
 // built 是前端的构建产物（frontend/dist，由 `just frontend` 生成）。

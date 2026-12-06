@@ -5,8 +5,8 @@ import (
 	"errors"
 	"strings"
 
-	"scoped-skin/core"
-	"scoped-skin/i18n"
+	"mine-skin/core"
+	"mine-skin/i18n"
 )
 
 const userColumns = "uuid, role, player_name, username, password_hash, skin, cape"

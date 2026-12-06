@@ -25,11 +25,11 @@ import (
 	"testing"
 	"time"
 
-	"scoped-skin/api/yggdrasil"
-	"scoped-skin/app"
-	"scoped-skin/core"
-	"scoped-skin/db"
-	"scoped-skin/internal/testenv"
+	"mine-skin/api/yggdrasil"
+	"mine-skin/app"
+	"mine-skin/core"
+	"mine-skin/db"
+	"mine-skin/internal/testenv"
 )
 
 // ── 测试脚手架 ──────────────────────────────────────────────────────────
@@ -269,7 +269,7 @@ func TestMetadataRoot(t *testing.T) {
 	if !ok {
 		t.Fatalf("缺少 meta: %v", body)
 	}
-	if meta["implementationName"] != "scoped-skin" {
+	if meta["implementationName"] != "mine-skin" {
 		t.Fatalf("implementationName = %v", meta["implementationName"])
 	}
 	if meta["feature.non_email_login"] != true {

@@ -13,9 +13,9 @@ import (
 	"testing/fstest"
 	"time"
 
-	"scoped-skin/api"
-	"scoped-skin/api/yggdrasil"
-	"scoped-skin/internal/testenv"
+	"mine-skin/api"
+	"mine-skin/api/yggdrasil"
+	"mine-skin/internal/testenv"
 )
 
 // testSite 是一份最小的构建产物：三个页面、一个带内容哈希的资源、一个固定名字的图标，

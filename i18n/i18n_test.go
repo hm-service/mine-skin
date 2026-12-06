@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"scoped-skin/i18n"
+	"mine-skin/i18n"
 )
 
 var placeholderPattern = regexp.MustCompile(`\{\d+\}`)

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"scoped-skin/httpx"
+	"mine-skin/httpx"
 )
 
 func TestWriteFailAndUnauthorized(t *testing.T) {

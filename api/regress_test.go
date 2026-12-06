@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
-	"scoped-skin/api"
-	"scoped-skin/app"
-	"scoped-skin/core"
-	"scoped-skin/internal/testenv"
+	"mine-skin/api"
+	"mine-skin/app"
+	"mine-skin/core"
+	"mine-skin/internal/testenv"
 )
 
 // 回归（最后一个管理员不可降级）：HTTP 层要把 core 的 valid.last-admin 翻成 409，

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"scoped-skin/core"
+	"mine-skin/core"
 )
 
 // 入库字节是「解码 → 重新编码」的结果，必须是不动点：否则同一张图两次上传会得到

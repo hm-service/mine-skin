@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"scoped-skin/core"
+	"mine-skin/core"
 )
 
 // builtinEpoch 是内置资源的固定「上传时间」基准，保证排序稳定。

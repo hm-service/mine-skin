@@ -8,7 +8,7 @@ on:
             - "AGENTS.md"
             - "DESIGN.md"
             - "justfile"
-            - "scoped-skin.container"
+            - "mine-skin.container"
             - "LICENSE"
             - "README.md"
             - "docs/**"
@@ -124,9 +124,9 @@ jobs:
                   platforms: linux/amd64,linux/arm64
                   # 同时打上 latest 和 日期 tag
                   tags: |
-                      ghcr.io/${{ steps.prep.outputs.owner }}/scoped-skin:${{ steps.prep.outputs.date }}
-                      ghcr.io/${{ steps.prep.outputs.owner }}/scoped-skin:latest
-                      ${{ secrets.ALIYUN_REGISTRY }}/${{ secrets.ALIYUN_REGISTRY_NAMESPACE }}/scoped-skin:${{ steps.prep.outputs.date }}
-                      ${{ secrets.ALIYUN_REGISTRY }}/${{ secrets.ALIYUN_REGISTRY_NAMESPACE }}/scoped-skin:latest
+                      ghcr.io/${{ steps.prep.outputs.owner }}/mine-skin:${{ steps.prep.outputs.date }}
+                      ghcr.io/${{ steps.prep.outputs.owner }}/mine-skin:latest
+                      ${{ secrets.ALIYUN_REGISTRY }}/${{ secrets.ALIYUN_REGISTRY_NAMESPACE }}/mine-skin:${{ steps.prep.outputs.date }}
+                      ${{ secrets.ALIYUN_REGISTRY }}/${{ secrets.ALIYUN_REGISTRY_NAMESPACE }}/mine-skin:latest
                   cache-from: type=gha
                   cache-to: type=gha,mode=max

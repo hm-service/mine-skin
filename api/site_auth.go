@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"scoped-skin/core"
-	"scoped-skin/db"
-	"scoped-skin/httpx"
+	"mine-skin/core"
+	"mine-skin/db"
+	"mine-skin/httpx"
 )
 
 // userView 是站点 API 回给前端的账号信息：uuid / role /

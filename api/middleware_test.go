@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"scoped-skin/api"
+	"mine-skin/api"
 )
 
 // 闸门把同时在处理的请求卡在槽位数以内，超出的排队。

@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"scoped-skin/core"
+	"mine-skin/core"
 )
 
 // expectedPerm 是 DATA_DIR 里各文件应有的权限。

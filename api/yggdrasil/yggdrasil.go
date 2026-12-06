@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"scoped-skin/httpx"
+	"mine-skin/httpx"
 )
 
 // AliasPrefix 是挂在站点根上的 Yggdrasil 前缀。
@@ -48,8 +48,8 @@ func (s *Server) Register(mux *http.ServeMux) {
 func (s *Server) handleMeta(w http.ResponseWriter, r *http.Request) {
 	httpx.Write(w, http.StatusOK, map[string]any{
 		"meta": map[string]any{
-			"serverName":            "Scoped Skin",
-			"implementationName":    "scoped-skin",
+			"serverName":            "Mine Skin",
+			"implementationName":    "mine-skin",
 			"implementationVersion": s.App.Config.Version,
 			// 本站用的是账号名（不是邮箱）登录，据此告诉启动器可以填非邮箱凭证
 			"feature.non_email_login": true,

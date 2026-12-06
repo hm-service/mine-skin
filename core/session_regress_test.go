@@ -3,7 +3,7 @@ package core_test
 import (
 	"testing"
 
-	"scoped-skin/core"
+	"mine-skin/core"
 )
 
 // 回归（令牌表逐出 + 吊销）：Create 里 `tokens := append(s.byUser[uuid], ...)`

@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"scoped-skin/core"
+	"mine-skin/core"
 )
 
 // 权限收紧只改权限，不碰内容；路径不存在也不算错。

@@ -5,8 +5,8 @@ import (
 	"crypto/subtle"
 	"net/http"
 
-	"scoped-skin/core"
-	"scoped-skin/httpx"
+	"mine-skin/core"
+	"mine-skin/httpx"
 )
 
 // equalToken 用定长摘要恒时比较：直接比字符串会把长度与「前几位对了」漏成时间差。

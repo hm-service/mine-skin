@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg"
   width="64" height="64" viewBox="0 0 64 64"
-  role="img" aria-labelledby="scoped-skin-icon-title">
-  <title id="scoped-skin-icon-title">Scoped Skin · 角色衣橱</title>
+  role="img" aria-labelledby="mine-skin-icon-title">
+  <title id="mine-skin-icon-title">Mine Skin · 角色衣橱</title>
 
   <!-- 绿色圆角底 -->
   <rect width="64" height="64" rx="14" fill="#277447" />

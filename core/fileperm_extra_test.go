@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"scoped-skin/core"
+	"mine-skin/core"
 )
 
 // TightenPerm 只把「路径不存在」当成可以忽略；其它错误（例如路径中间隔着普通文件，

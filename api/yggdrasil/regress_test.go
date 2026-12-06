@@ -13,8 +13,8 @@ import (
 	"strings"
 	"testing"
 
-	"scoped-skin/core"
-	"scoped-skin/internal/testenv"
+	"mine-skin/core"
+	"mine-skin/internal/testenv"
 )
 
 // 批量查询的边界：正好 10 个（规范给的实现上限）要放行，11 个才拒；

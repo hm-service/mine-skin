@@ -3,7 +3,7 @@ package i18n_test
 import (
 	"testing"
 
-	"scoped-skin/i18n"
+	"mine-skin/i18n"
 )
 
 // 语言协商的边角：按出现顺序取第一个认得出来的（q 值不参与排序，这是文档化的约定），
