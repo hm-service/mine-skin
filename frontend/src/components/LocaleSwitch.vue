@@ -7,10 +7,15 @@ const other = otherLanguage();
 </script>
 
 <template>
-  <button class="locale-switch" type="button"
-          :title="t('nav.switch-language', other.label)"
-          :aria-label="t('nav.switch-language', other.label)"
-          @click="setLocale(other.id)">{{ current.short }}</button>
+  <button
+    class="locale-switch"
+    type="button"
+    :title="t('nav.switch-language', other.label)"
+    :aria-label="t('nav.switch-language', other.label)"
+    @click="setLocale(other.id)"
+  >
+    {{ current.short }}
+  </button>
 </template>
 
 <style scoped>
@@ -28,10 +33,13 @@ const other = otherLanguage();
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;
-  letter-spacing: .04em;
+  letter-spacing: 0.04em;
   cursor: pointer;
-  transition: all .15s;
+  transition: all 0.15s;
 }
 
-.locale-switch:hover { border-color: var(--accent); color: var(--accent-ink); }
+.locale-switch:hover {
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
 </style>

@@ -14,7 +14,11 @@ const color = computed(() => tagColor(props.tag));
 </template>
 
 <style scoped>
-.card .tags .tag { max-width: 46%; overflow: hidden; text-overflow: ellipsis; }
+.card .tags .tag {
+  max-width: 46%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 .tag {
   padding: 2px 9px;
@@ -27,13 +31,28 @@ const color = computed(() => tagColor(props.tag));
 }
 
 /* 标签配色由标签内容决定（同一个标签永远同色） */
-.tag.c0 { background: #e7f6ee; color: #1c7a4a; }
+.tag.c0 {
+  background: #e7f6ee;
+  color: #1c7a4a;
+}
 
-.tag.c1 { background: #eaeefb; color: #3b4e8f; }
+.tag.c1 {
+  background: #eaeefb;
+  color: #3b4e8f;
+}
 
-.tag.c2 { background: #f5ebfa; color: #7a3b8f; }
+.tag.c2 {
+  background: #f5ebfa;
+  color: #7a3b8f;
+}
 
-.tag.c3 { background: #fdf1e3; color: #8a5a1c; }
+.tag.c3 {
+  background: #fdf1e3;
+  color: #8a5a1c;
+}
 
-.tag.c4 { background: #e6f4f8; color: #1d6d84; }
+.tag.c4 {
+  background: #e6f4f8;
+  color: #1d6d84;
+}
 </style>

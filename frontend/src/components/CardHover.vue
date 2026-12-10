@@ -24,9 +24,13 @@ function place(): void {
   const bounds = document.querySelector("#grid")?.getBoundingClientRect();
   const minLeft = bounds ? bounds.left + 4 : 8;
   const maxLeft = (bounds ? bounds.right : window.innerWidth) - width - 4;
-  const left = Math.min(Math.max(minLeft, anchor.left + anchor.width / 2 - width / 2), Math.max(minLeft, maxLeft));
+  const left = Math.min(
+    Math.max(minLeft, anchor.left + anchor.width / 2 - width / 2),
+    Math.max(minLeft, maxLeft),
+  );
   let top = anchor.bottom + 8;
-  if (top + height > window.innerHeight - 8) top = Math.max(8, anchor.top - height - 8);
+  if (top + height > window.innerHeight - 8)
+    top = Math.max(8, anchor.top - height - 8);
   element.style.left = `${Math.round(left)}px`;
   element.style.top = `${Math.round(top)}px`;
   element.style.visibility = "visible";
@@ -35,8 +39,8 @@ function place(): void {
 watch(
   item,
   () => {
-  if (box.value) box.value.style.visibility = "hidden";
-  if (item.value) place();
+    if (box.value) box.value.style.visibility = "hidden";
+    if (item.value) place();
   },
   { flush: "post" },
 );
@@ -45,11 +49,15 @@ watch(
 <template>
   <div v-if="item" ref="box" class="card-hover">
     <div class="tags">
-      <TagCapsule v-for="tag in item.tags" :key="tag" :tag="tag"/>
-      <span v-if="!item.tags || !item.tags.length" class="tag-empty">{{ shortId(item) }}</span>
+      <TagCapsule v-for="tag in item.tags" :key="tag" :tag="tag" />
+      <span v-if="!item.tags || !item.tags.length" class="tag-empty">{{
+        shortId(item)
+      }}</span>
     </div>
     <p class="card-hover-meta">
-      <span>{{ store.modelLabel(item) }} · {{ item.width }}×{{ item.height }}</span>
+      <span
+        >{{ store.modelLabel(item) }} · {{ item.width }}×{{ item.height }}</span
+      >
       <span class="card-hover-id">{{ shortId(item) }}</span>
     </p>
   </div>
@@ -68,11 +76,13 @@ watch(
   border-radius: var(--radius-md);
   background: var(--paper);
   box-shadow: var(--shadow-pop);
-  visibility: hidden;   /* place() 量完尺寸再显示，免得先闪在左上角 */
+  visibility: hidden; /* place() 量完尺寸再显示，免得先闪在左上角 */
   pointer-events: none; /* 别跟卡片自己的 hover 抢鼠标 */
 }
 
-.card-hover .tags { gap: 5px; }
+.card-hover .tags {
+  gap: 5px;
+}
 
 .card-hover-meta {
   display: flex;
@@ -83,5 +93,7 @@ watch(
   color: var(--ink-faint);
 }
 
-.card-hover-id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.card-hover-id {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
 </style>

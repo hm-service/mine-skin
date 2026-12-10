@@ -4,7 +4,8 @@ import type { Item, TagCount } from "@/types";
 /** 同一个标签永远落在同一个配色上。 */
 export function tagColor(tag: string): string {
   let hash = 0;
-  for (const char of tag) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 100003;
+  for (const char of tag)
+    hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 100003;
   return `c${hash % 5}`;
 }
 
@@ -47,7 +48,13 @@ export function matchTags(
     return [...library]
       .sort(byPopularity)
       .slice(0, limit)
-      .map(({ tag, count }) => ({ action: "add", tag, count, rank: 0, from: -1 }));
+      .map(({ tag, count }) => ({
+        action: "add",
+        tag,
+        count,
+        rank: 0,
+        from: -1,
+      }));
   }
 
   const found: TagCandidate[] = [];
@@ -57,7 +64,10 @@ export function matchTags(
     const rank = at === 0 ? 0 : at + needle.length === tag.length ? 2 : 1;
     found.push({ action: "add", tag, count, rank, from: at });
   }
-  found.sort((a, b) => a.rank - b.rank || b.count - a.count || a.tag.localeCompare(b.tag, "zh"));
+  found.sort(
+    (a, b) =>
+      a.rank - b.rank || b.count - a.count || a.tag.localeCompare(b.tag, "zh"),
+  );
 
   const result = found.slice(0, limit);
   const exists = library.some(({ tag }) => tag.toLowerCase() === needle);

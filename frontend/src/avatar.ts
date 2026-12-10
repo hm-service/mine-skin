@@ -32,14 +32,20 @@ const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
  *
  * @returns {Promise<{width: number, height: number}|null>}
  */
-export async function pngSize(file: Blob): Promise<{ width: number; height: number } | null> {
+export async function pngSize(
+  file: Blob,
+): Promise<{ width: number; height: number } | null> {
   let header: Uint8Array;
   try {
     header = new Uint8Array(await file.slice(0, 24).arrayBuffer());
   } catch {
     return null; // 读不出来（目录、权限、文件已被移走）就当它不是 PNG
   }
-  if (header.length < 24 || PNG_MAGIC.some((byte, index) => header[index] !== byte)) return null;
+  if (
+    header.length < 24 ||
+    PNG_MAGIC.some((byte, index) => header[index] !== byte)
+  )
+    return null;
   if (String.fromCharCode(...header.subarray(12, 16)) !== "IHDR") return null;
   const view = new DataView(header.buffer);
   return { width: view.getUint32(16), height: view.getUint32(20) };
@@ -49,12 +55,20 @@ export async function pngSize(file: Blob): Promise<{ width: number; height: numb
  * 尺寸 → 粗分类：宽是高的两倍就是 64×32 那张披风比例（HD 倍数也认），其余按皮肤走。
  * 不合规的尺寸不在这里拦，交给后端预检报错 —— 尺寸规则只写一份。
  */
-export function categoryOfSize({ width, height }: { width: number; height: number }): Category {
+export function categoryOfSize({
+  width,
+  height,
+}: {
+  width: number;
+  height: number;
+}): Category {
   return width === height * 2 ? "cape" : "skin";
 }
 
 /** 正面视图的绘制顺序：腿 → 身体 → 手臂 → 头，外层（overlay）紧随其后。 */
-function bodyParts(kind: Kind): Array<[[number, number, number, number], number, number]> {
+function bodyParts(
+  kind: Kind,
+): Array<[[number, number, number, number], number, number]> {
   const slim = kind === "skin.alex";
   const armWidth = slim ? 3 : 4;
   const rightArmX = slim ? 1 : 0;
@@ -66,10 +80,26 @@ function bodyParts(kind: Kind): Array<[[number, number, number, number], number,
     [UV.leftLegOverlay, 8, 20],
     [UV.body, 4, 8],
     [UV.jacket, 4, 8],
-    [[...(UV.rightArm.slice(0, 2) as [number, number]), armWidth, 12], rightArmX, 8],
-    [[...(UV.leftArm.slice(0, 2) as [number, number]), armWidth, 12], leftArmX, 8],
-    [[...(UV.rightArmOverlay.slice(0, 2) as [number, number]), armWidth, 12], rightArmX, 8],
-    [[...(UV.leftArmOverlay.slice(0, 2) as [number, number]), armWidth, 12], leftArmX, 8],
+    [
+      [...(UV.rightArm.slice(0, 2) as [number, number]), armWidth, 12],
+      rightArmX,
+      8,
+    ],
+    [
+      [...(UV.leftArm.slice(0, 2) as [number, number]), armWidth, 12],
+      leftArmX,
+      8,
+    ],
+    [
+      [...(UV.rightArmOverlay.slice(0, 2) as [number, number]), armWidth, 12],
+      rightArmX,
+      8,
+    ],
+    [
+      [...(UV.leftArmOverlay.slice(0, 2) as [number, number]), armWidth, 12],
+      leftArmX,
+      8,
+    ],
     [UV.head, 4, 0],
     [UV.hat, 4, 0],
   ];
@@ -85,7 +115,11 @@ export function loadImage(url: string): Promise<HTMLImageElement> {
   });
 }
 
-function drawSkinAvatar(canvas: HTMLCanvasElement, image: HTMLImageElement, kind: Kind): void {
+function drawSkinAvatar(
+  canvas: HTMLCanvasElement,
+  image: HTMLImageElement,
+  kind: Kind,
+): void {
   const factor = image.naturalWidth / 64;
   canvas.width = 16 * SCALE;
   canvas.height = 32 * SCALE;
@@ -114,7 +148,10 @@ function drawSkinAvatar(canvas: HTMLCanvasElement, image: HTMLImageElement, kind
 }
 
 /** 把披风贴图渲染成 10×16 的正面披风（与 skinview3d 的 UV 一致）。 */
-function drawCapeAvatar(canvas: HTMLCanvasElement, image: HTMLImageElement): void {
+function drawCapeAvatar(
+  canvas: HTMLCanvasElement,
+  image: HTMLImageElement,
+): void {
   const factor = image.naturalWidth / 64;
   canvas.width = 10 * SCALE;
   canvas.height = 16 * SCALE;
@@ -149,7 +186,9 @@ export function detectModel(image: HTMLImageElement): Model {
   probe.width = image.naturalWidth;
   probe.height = image.naturalHeight;
   // 同上：原实现直接用了 ctx（getImageData 确实需要 willReadFrequently 这个提示）
-  const ctx = probe.getContext("2d", { willReadFrequently: true }) as CanvasRenderingContext2D;
+  const ctx = probe.getContext("2d", {
+    willReadFrequently: true,
+  }) as CanvasRenderingContext2D;
   ctx.drawImage(image, 0, 0);
 
   const ratio = image.naturalWidth / 64;
@@ -165,7 +204,11 @@ export function detectModel(image: HTMLImageElement): Model {
 }
 
 /** 卡片 / 上传预览统一入口：kind 就是接口里的 skin.steve / skin.alex / cape。 */
-export function renderPreview(canvas: HTMLCanvasElement, image: HTMLImageElement, kind: Kind): void {
+export function renderPreview(
+  canvas: HTMLCanvasElement,
+  image: HTMLImageElement,
+  kind: Kind,
+): void {
   if (kind === "cape") {
     drawCapeAvatar(canvas, image);
   } else {

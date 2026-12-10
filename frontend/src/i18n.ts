@@ -37,7 +37,8 @@ for (const key of sourceKeys) {
   if (!(key in catalogs.en)) throw new Error(`en-us.lang is missing ${key}`);
 }
 for (const key of englishKeys) {
-  if (!(key in catalogs[SOURCE])) throw new Error(`zh-cn.lang is missing ${key}`);
+  if (!(key in catalogs[SOURCE]))
+    throw new Error(`zh-cn.lang is missing ${key}`);
 }
 
 /** 把浏览器给的 / 存下来的语言串归一成我们支持的两种之一（认不出来返回空串）。 */

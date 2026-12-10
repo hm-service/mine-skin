@@ -35,20 +35,32 @@ import type {
 import type { Preview3D } from "@/viewer";
 
 /** 条目 kind → 接口里的模型值（模型已并进 kind，披风没有这一档）。 */
-const MODEL_LABELS: Partial<Record<Kind, Model>> = { "skin.steve": "steve", "skin.alex": "alex" };
+const MODEL_LABELS: Partial<Record<Kind, Model>> = {
+  "skin.steve": "steve",
+  "skin.alex": "alex",
+};
 
 /** 模型值的展示名（下拉选项与各处徽标共用一份）；值仍是接口要的 steve / alex。 */
-const MODEL_TEXTS: Record<Model, string> = { steve: t("upload.model-steve"), alex: t("upload.model-alex") };
-export const MODEL_OPTIONS = Object.entries(MODEL_TEXTS).map(([value, label]) => ({
-  value: value as Model,
-  label,
-}));
+const MODEL_TEXTS: Record<Model, string> = {
+  steve: t("upload.model-steve"),
+  alex: t("upload.model-alex"),
+};
+export const MODEL_OPTIONS = Object.entries(MODEL_TEXTS).map(
+  ([value, label]) => ({
+    value: value as Model,
+    label,
+  }),
+);
 
 /** 卡片那种一格宽的窄位置只放大类的「经典 / 纤细」，全名留给下拉与舞台徽标。 */
-const MODEL_SHORTS: Record<string, string> = { "skin.steve": t("model.classic"), "skin.alex": t("model.slim") };
+const MODEL_SHORTS: Record<string, string> = {
+  "skin.steve": t("model.classic"),
+  "skin.alex": t("model.slim"),
+};
 
 /** 上传表单的粗分类 + 模型 → 接口要的 kind（没有「自动」这一档，模型由前端显式选定）。 */
-const kindOf = (category: Category, model: Model): Kind => (category === "cape" ? "cape" : `skin.${model}`);
+const kindOf = (category: Category, model: Model): Kind =>
+  category === "cape" ? "cape" : `skin.${model}`;
 
 export const ANIMATIONS = [
   { key: "idle", label: t("pose.idle") },
@@ -68,7 +80,8 @@ const thumbnails = new Map<string, Promise<HTMLImageElement>>();
 const pendingImage = ref<PendingImage>(null); // 上传表单里那张待上传的图（留给 2D 预览画）
 
 export function thumbnailFor(item: Item): Promise<HTMLImageElement> {
-  if (!thumbnails.has(item.id)) thumbnails.set(item.id, loadImage(item.textureUrl));
+  if (!thumbnails.has(item.id))
+    thumbnails.set(item.id, loadImage(item.textureUrl));
   return thumbnails.get(item.id) as Promise<HTMLImageElement>;
 }
 
@@ -108,7 +121,11 @@ async function readFile(file: File): Promise<{ base64: string }> {
 }
 
 function sameTags(a: readonly string[], b: readonly string[]): boolean {
-  const norm = (list: readonly string[]) => [...list].map((tag) => tag.toLowerCase()).sort().join("|");
+  const norm = (list: readonly string[]) =>
+    [...list]
+      .map((tag) => tag.toLowerCase())
+      .sort()
+      .join("|");
   return norm(a) === norm(b);
 }
 
@@ -158,7 +175,13 @@ interface StoreState {
   pending: Pending;
   hover: { item: Item | null; anchor: HoverAnchor | null };
   reveal: { id: string; nonce: number } | null;
-  view: { animation: string; paused: boolean; rotate: boolean; skinVisible: boolean; outerVisible: boolean };
+  view: {
+    animation: string;
+    paused: boolean;
+    rotate: boolean;
+    skinVisible: boolean;
+    outerVisible: boolean;
+  };
   toast: { message: string; kind: ToastKind; visible: boolean };
 }
 
@@ -200,7 +223,13 @@ function createStore() {
     },
     hover: { item: null, anchor: null }, // 卡片悬浮面板：显示放不下的那些标签
     reveal: null, // 「把这张卡片滚进视野」的请求：{ id, nonce }（列表虚拟化后卡片不一定在 DOM 里，见 App.vue）
-    view: { animation: "idle", paused: false, rotate: true, skinVisible: true, outerVisible: true },
+    view: {
+      animation: "idle",
+      paused: false,
+      rotate: true,
+      skinVisible: true,
+      outerVisible: true,
+    },
     toast: { message: "", kind: "info", visible: false },
   });
 
@@ -226,7 +255,9 @@ function createStore() {
   const roleLabel = computed(() => roles.roleLabel(role.value));
 
   /** 有没有还没保存的装备改动：有才让「保存更改 / 撤销」可用。 */
-  const hasStagedChanges = computed(() => state.staged.skin !== null || state.staged.cape !== null);
+  const hasStagedChanges = computed(
+    () => state.staged.skin !== null || state.staged.cape !== null,
+  );
   const savingEquip = ref(false); // 保存进行中：两个按钮都先禁掉，免得连点
 
   const pendingKind = computed(() => kindOf(state.category, state.model));
@@ -253,7 +284,9 @@ function createStore() {
     if (item && item.category === "skin") {
       return { textureUrl: item.textureUrl, kind: item.kind };
     }
-    return state.skin ? { textureUrl: state.skin.textureUrl, kind: state.skin.kind } : null;
+    return state.skin
+      ? { textureUrl: state.skin.textureUrl, kind: state.skin.kind }
+      : null;
   });
 
   /** 背面材质的贴图（披风与鞘翅共用同一张）：挑过就带上，显示哪一档由 backEquipment 定。 */
@@ -284,7 +317,10 @@ function createStore() {
     if (pendingUrl.value) {
       return {
         live: true,
-        model: state.category === "cape" ? t("noun.cape") : (MODEL_TEXTS[state.model] ?? state.model),
+        model:
+          state.category === "cape"
+            ? t("noun.cape")
+            : (MODEL_TEXTS[state.model] ?? state.model),
         tags: [...state.selectedTags],
         fallback: t("preview.no-tags"),
       };
@@ -312,15 +348,28 @@ function createStore() {
   const paneTitle = computed(() => {
     if (uploading.value) {
       if (state.pending.editing) {
-        return t("library.edit-noun", state.category === "skin" ? t("noun.skin") : t("noun.cape"));
+        return t(
+          "library.edit-noun",
+          state.category === "skin" ? t("noun.skin") : t("noun.cape"),
+        );
       }
-      return state.category === "skin" ? t("library.upload-skin") : t("library.upload-cape");
+      return state.category === "skin"
+        ? t("library.upload-skin")
+        : t("library.upload-cape");
     }
     const titles: Record<Category, { all: string; favorites: string }> = {
-      skin: { all: t("library.skins-all"), favorites: t("library.skins-favorites") },
-      cape: { all: t("library.capes-all"), favorites: t("library.capes-favorites") },
+      skin: {
+        all: t("library.skins-all"),
+        favorites: t("library.skins-favorites"),
+      },
+      cape: {
+        all: t("library.capes-all"),
+        favorites: t("library.capes-favorites"),
+      },
     };
-    return state.tab === "favorites" ? titles[state.category].favorites : titles[state.category].all;
+    return state.tab === "favorites"
+      ? titles[state.category].favorites
+      : titles[state.category].all;
   });
 
   const paneCount = computed(() => {
@@ -335,7 +384,9 @@ function createStore() {
     return state.tab === "favorites" ? "favorites" : "none";
   });
 
-  const emptyNoun = computed(() => (state.category === "skin" ? t("noun.skin") : t("noun.cape")));
+  const emptyNoun = computed(() =>
+    state.category === "skin" ? t("noun.skin") : t("noun.cape"),
+  );
 
   /**
    * 搜索串切出来的词（与后端 core.SplitQuery 一致：按空白切、大小写不敏感去重）。
@@ -357,15 +408,23 @@ function createStore() {
   const submitState = computed(() => {
     const pending = state.pending;
     if (!pending.file) return { label: t("upload.submit"), disabled: true };
-    if (pending.error) return { label: t("upload.file-unusable"), disabled: true };
-    if (pending.checking) return { label: t("upload.validating"), disabled: true };
-    if (pending.submitting) return { label: t("upload.submitting"), disabled: true };
+    if (pending.error)
+      return { label: t("upload.file-unusable"), disabled: true };
+    if (pending.checking)
+      return { label: t("upload.validating"), disabled: true };
+    if (pending.submitting)
+      return { label: t("upload.submitting"), disabled: true };
     const existing = pending.registered;
     if (!existing) return { label: t("upload.submit"), disabled: false };
-    if (existing.readonly) return { label: t("upload.builtin"), disabled: true };
+    if (existing.readonly)
+      return { label: t("upload.builtin"), disabled: true };
     // 同一份内容（id 相同）改标签或改模型都算有变化
-    const changed = !sameTags(state.selectedTags, existing.tags) || pendingKind.value !== existing.kind;
-    return changed ? { label: t("upload.save"), disabled: false } : { label: t("upload.uploaded"), disabled: true };
+    const changed =
+      !sameTags(state.selectedTags, existing.tags) ||
+      pendingKind.value !== existing.kind;
+    return changed
+      ? { label: t("upload.save"), disabled: false }
+      : { label: t("upload.uploaded"), disabled: true };
   });
 
   /** 编辑一条已入库的记录时才谈得上删除：只读资源不能删，删除本身也只给 admin。 */
@@ -385,9 +444,16 @@ function createStore() {
       ? `${size} · sha256 ${pending.id.slice(0, 12)}…`
       : t("upload.checking", size);
     const existing = pending.registered;
-    if (!existing) return { title: pending.name, detail: t("upload.never", head) };
-    if (existing.readonly) return { title: pending.name, detail: t("upload.builtin-readonly", head) };
-    const tags = existing.tags.length ? existing.tags.join(" / ") : t("common.none");
+    if (!existing)
+      return { title: pending.name, detail: t("upload.never", head) };
+    if (existing.readonly)
+      return {
+        title: pending.name,
+        detail: t("upload.builtin-readonly", head),
+      };
+    const tags = existing.tags.length
+      ? existing.tags.join(" / ")
+      : t("common.none");
     return {
       title: pending.name,
       detail: t("upload.existing", head, tags, modelLabel(existing)),
@@ -426,7 +492,9 @@ function createStore() {
 
     // 首次进入：优先恢复 /api/me 里装备的皮肤，否则选中第一个
     if (!state.skin && state.category === "skin" && state.items.length) {
-      const pick = state.items.find((item) => item.id === state.equipped.skin?.id) ?? state.items[0];
+      const pick =
+        state.items.find((item) => item.id === state.equipped.skin?.id) ??
+        state.items[0];
       select(pick, { persist: false });
     }
     if (!state.cape && state.category === "cape" && state.items.length) {
@@ -441,7 +509,10 @@ function createStore() {
    * 换披风只换贴图，不动「披风 / 鞘翅 / 隐藏」这一档：那是用户按出来的显示选择，
    * 挑一张新披风就把它冲掉会很难用（鞘翅用的也是这张贴图，切完贴图它还得在）。
    */
-  function select(item: Item, { persist = true }: { persist?: boolean } = {}): void {
+  function select(
+    item: Item,
+    { persist = true }: { persist?: boolean } = {},
+  ): void {
     // 不移除悬浮面板：鼠标还停在卡片上，选中不该把详情收走（滚列表 / 换页时才收）
     if (item.category === "skin") {
       state.skin = item;
@@ -457,7 +528,9 @@ function createStore() {
   /** 把待保存的选择写到服务器：皮肤与披风各调一次（接口一次只收一个贴图）。 */
   async function saveEquip(): Promise<void> {
     if (!canWrite.value || savingEquip.value) return;
-    const pending = [state.staged.skin, state.staged.cape].filter((item): item is Item => item !== null);
+    const pending = [state.staged.skin, state.staged.cape].filter(
+      (item): item is Item => item !== null,
+    );
     if (!pending.length) return;
     savingEquip.value = true;
     try {
@@ -470,13 +543,16 @@ function createStore() {
         state.equipped = { skin: me.skin, cape: me.cape };
         // 只清掉这次确实存进去、且保存期间没被改选的那个槽：
         // 请求在途时用户还能点卡片，新的选择不能被这一行顺手抹掉
-        if (state.staged[item.category]?.id === item.id) state.staged[item.category] = null;
+        if (state.staged[item.category]?.id === item.id)
+          state.staged[item.category] = null;
       }
       toast(t("toast.saved"));
     } catch (error) {
       // 失败时已经写进服务器的槽位不再算待保存，没成功的留着让用户重试
-      if (state.staged.skin?.id === state.equipped.skin?.id) state.staged.skin = null;
-      if (state.staged.cape?.id === state.equipped.cape?.id) state.staged.cape = null;
+      if (state.staged.skin?.id === state.equipped.skin?.id)
+        state.staged.skin = null;
+      if (state.staged.cape?.id === state.equipped.cape?.id)
+        state.staged.cape = null;
       toastError(error instanceof Error ? error.message : String(error));
     } finally {
       savingEquip.value = false;
@@ -493,7 +569,10 @@ function createStore() {
   async function toggleFavorite(item: Item): Promise<void> {
     if (!canWrite.value) return; // guest 只读：星标本来就不给它显示
     try {
-      const updated = await api<FavoriteResponse>(`/api/items/${item.id}/favorite`, { method: "POST" });
+      const updated = await api<FavoriteResponse>(
+        `/api/items/${item.id}/favorite`,
+        { method: "POST" },
+      );
       item.favorite = updated.favorite;
       if (updated.stats) state.stats = updated.stats;
       if (state.tab === "favorites") await refresh();
@@ -512,17 +591,25 @@ function createStore() {
     // 先问后端「谁在穿它」：有人用就把名字列出来（删除会让他们变成未装备，得让管理员知道）
     let wearers: AssetUsersResponse["users"] = [];
     try {
-      wearers = (await api<AssetUsersResponse>(`/api/items/${item.id}/users`)).users ?? [];
+      wearers =
+        (await api<AssetUsersResponse>(`/api/items/${item.id}/users`)).users ??
+        [];
     } catch {
       // 读不到名单不该挡删除：退回普通确认
     }
     const noun = item.category === "skin" ? t("noun.skin") : t("noun.cape");
     const prompt = wearers.length
-      ? t("asset.delete-in-use", wearers.length, wearers.map((user) => user.playerName).join("、"))
+      ? t(
+          "asset.delete-in-use",
+          wearers.length,
+          wearers.map((user) => user.playerName).join("、"),
+        )
       : t("confirm.delete", noun);
     if (!confirm(prompt)) return false;
     try {
-      const payload = await api<DeleteItemResponse>(`/api/items/${item.id}`, { method: "DELETE" });
+      const payload = await api<DeleteItemResponse>(`/api/items/${item.id}`, {
+        method: "DELETE",
+      });
       forgetThumbnail(item.id);
       if (state.skin?.id === item.id) state.skin = null;
       if (state.cape?.id === item.id) {
@@ -537,7 +624,11 @@ function createStore() {
       if (payload.stats) state.stats = payload.stats;
       await refresh();
       await loadTags();
-      toast(wearers.length ? t("asset.deleted-unequipped", wearers.length) : t("toast.deleted"));
+      toast(
+        wearers.length
+          ? t("asset.deleted-unequipped", wearers.length)
+          : t("toast.deleted"),
+      );
       return true;
     } catch (error) {
       toastError(error instanceof Error ? error.message : String(error));
@@ -551,7 +642,12 @@ function createStore() {
   function hoverCard(item: Item, event: MouseEvent): void {
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
     state.hover.item = item;
-    state.hover.anchor = { left: rect.left, top: rect.top, bottom: rect.bottom, width: rect.width };
+    state.hover.anchor = {
+      left: rect.left,
+      top: rect.top,
+      bottom: rect.bottom,
+      width: rect.width,
+    };
   }
 
   /** 只清自己那张：从 A 滑到 B 时，leave(A) 可能晚于 enter(B)。 */
@@ -589,7 +685,10 @@ function createStore() {
   function setQuery(query: string): void {
     state.query = query;
     clearTimeout(searchTimer ?? undefined);
-    searchTimer = setTimeout(() => void refresh().catch((error: unknown) => fail(error)), 220);
+    searchTimer = setTimeout(
+      () => void refresh().catch((error: unknown) => fail(error)),
+      220,
+    );
   }
 
   function submitSearch(): void {
@@ -610,7 +709,9 @@ function createStore() {
   /** 标签面板点一下＝把标签加进搜索串（再点一下移出去），然后立刻搜。 */
   function toggleQueryTag(tag: string): void {
     const needle = tag.toLowerCase();
-    const kept = emptyTokens.value.filter((token) => token.toLowerCase() !== needle);
+    const kept = emptyTokens.value.filter(
+      (token) => token.toLowerCase() !== needle,
+    );
     if (kept.length === emptyTokens.value.length) kept.push(tag);
     state.query = kept.join(" ");
     submitSearch();
@@ -619,7 +720,9 @@ function createStore() {
   /* ── 上传 ────────────────────────────────────────────────────── */
 
   // 预检把原图（base64）交给后端：尺寸、能不能解码、assetId 都由它自己算
-  async function lookupRegistered(data: string): Promise<{ id: string; item: Item | null }> {
+  async function lookupRegistered(
+    data: string,
+  ): Promise<{ id: string; item: Item | null }> {
     const payload = await api<PrecheckResponse>("/api/precheck", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -679,7 +782,9 @@ function createStore() {
         if (token !== checkToken) return;
         pending.checking = false;
         pending.registered = null;
-        pending.error = (error instanceof Error ? error.message : "") || t("upload.check-failed");
+        pending.error =
+          (error instanceof Error ? error.message : "") ||
+          t("upload.check-failed");
       });
   }
 
@@ -713,7 +818,10 @@ function createStore() {
    * `model` 是编辑入口用的：那条记录在库里已经存了 steve / alex，重新解码探测不该把它改掉，
    * 所以这里允许显式指定；普通上传仍按图像自动判断（用户也可以手动改下拉）。
    */
-  async function setPendingFile(file: File | undefined, { model }: { model?: Model | "" } = {}): Promise<void> {
+  async function setPendingFile(
+    file: File | undefined,
+    { model }: { model?: Model | "" } = {},
+  ): Promise<void> {
     if (!file) return;
     const readToken = ++fileToken;
     // 认 PNG 头而不是 file.type：拖进来的文件不一定带对的 MIME
@@ -739,7 +847,8 @@ function createStore() {
         if (token !== imageToken) return; // 又选了别的文件：这次解码结果不再是当前那张
         pendingImage.value = image;
         // 选中文件就直接判断模型并切换下拉（用户仍可手动改）
-        if (state.category === "skin") state.model = model || detectModel(image);
+        if (state.category === "skin")
+          state.model = model || detectModel(image);
       })
       .catch(() => {
         if (token !== imageToken) return;
@@ -765,9 +874,14 @@ function createStore() {
       const response = await fetch(item.textureUrl);
       if (!response.ok) throw new Error(t("error.request", response.status));
       const blob = await response.blob();
-      file = new File([blob], `${shortId(item).slice(1)}.png`, { type: "image/png" });
+      file = new File([blob], `${shortId(item).slice(1)}.png`, {
+        type: "image/png",
+      });
     } catch (error) {
-      toastError((error instanceof Error ? error.message : "") || t("upload.read-failed"));
+      toastError(
+        (error instanceof Error ? error.message : "") ||
+          t("upload.read-failed"),
+      );
       return;
     }
     if (!uploading.value) await setTab("upload");
@@ -800,7 +914,12 @@ function createStore() {
     const category = categoryOfSize(size);
     if (state.category !== category) {
       state.category = category;
-      toast(t("upload.detected", category === "skin" ? t("noun.skin") : t("noun.cape")));
+      toast(
+        t(
+          "upload.detected",
+          category === "skin" ? t("noun.skin") : t("noun.cape"),
+        ),
+      );
     }
     if (!uploading.value) await setTab("upload");
     await setPendingFile(file);
@@ -822,7 +941,10 @@ function createStore() {
 
     pending.submitting = true;
     try {
-      const item = await api<UploadResponse>("/api/skins", { method: "POST", body });
+      const item = await api<UploadResponse>("/api/skins", {
+        method: "POST",
+        body,
+      });
       toast(item.updated ? t("upload.tags-updated") : t("upload.success"));
       clearPendingFile();
       await loadTags();

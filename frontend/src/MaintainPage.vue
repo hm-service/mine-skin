@@ -27,22 +27,36 @@ onMounted(() => maintainStore.load());
       <span class="brand-name">{{ t("brand.site") }}</span>
       <span class="brand-sub">{{ t("brand.sub-maintain") }}</span>
       <a class="back-link" href="/">
-        <svg class="icon"><use href="#i-back"/></svg>{{ t("nav.back") }}
+        <svg class="icon"><use href="#i-back" /></svg>{{ t("nav.back") }}
       </a>
-      <span class="chip">{{ t("maintain.count", store.state.users.length) }}</span>
-      <span v-if="store.me" class="chip chip-user" :title="'UUID ' + store.me.uuid">
+      <span class="chip">{{
+        t("maintain.count", store.state.users.length)
+      }}</span>
+      <span
+        v-if="store.me"
+        class="chip chip-user"
+        :title="'UUID ' + store.me.uuid"
+      >
         {{ store.me.playerName }} · {{ store.roleLabel(store.me.role) }}
       </span>
-      <LocaleSwitch/>
-      <button class="icon-btn" type="button" :title="t('nav.signout')" @click="store.logout()">
-        <svg class="icon"><use href="#i-logout"/></svg>
+      <LocaleSwitch />
+      <button
+        class="icon-btn"
+        type="button"
+        :title="t('nav.signout')"
+        @click="store.logout()"
+      >
+        <svg class="icon"><use href="#i-logout" /></svg>
       </button>
     </header>
 
     <main class="m-body">
       <div class="m-wrap">
         <section v-if="store.state.denied" class="m-card m-denied">
-          <h2><svg class="icon"><use href="#i-shield"/></svg>{{ t("maintain.admin-required") }}</h2>
+          <h2>
+            <svg class="icon"><use href="#i-shield" /></svg
+            >{{ t("maintain.admin-required") }}
+          </h2>
           <p>{{ t("maintain.no-permission") }}</p>
           <a class="primary-btn" href="/">{{ t("nav.back") }}</a>
         </section>
@@ -55,19 +69,26 @@ onMounted(() => maintainStore.load());
         <template v-else>
           <section class="m-card">
             <header class="m-card-head">
-              <h2><svg class="icon"><use href="#i-users"/></svg>{{ t("auth.account") }}</h2>
-              <span class="m-sub" v-if="store.state.loading">{{ t("common.loading") }}</span>
-              <span class="m-sub" v-else>{{ t("common.count", store.state.users.length) }}</span>
+              <h2>
+                <svg class="icon"><use href="#i-users" /></svg
+                >{{ t("auth.account") }}
+              </h2>
+              <span class="m-sub" v-if="store.state.loading">{{
+                t("common.loading")
+              }}</span>
+              <span class="m-sub" v-else>{{
+                t("common.count", store.state.users.length)
+              }}</span>
             </header>
-            <UserTable/>
+            <UserTable />
           </section>
         </template>
       </div>
     </main>
 
-    <UserCreate/>
-    <UserEditor/>
-    <ToastBox :toast="store.state.toast"/>
+    <UserCreate />
+    <UserEditor />
+    <ToastBox :toast="store.state.toast" />
   </div>
 </template>
 
@@ -83,14 +104,26 @@ onMounted(() => maintainStore.load());
   color: var(--ink-soft);
   font-size: 12.5px;
   text-decoration: none;
-  transition: background .15s, color .15s;
+  transition:
+    background 0.15s,
+    color 0.15s;
 }
 
-.back-link .icon { width: 14px; height: 14px; }
+.back-link .icon {
+  width: 14px;
+  height: 14px;
+}
 
-.back-link:hover { background: var(--paper-sunk); color: var(--accent-ink); }
+.back-link:hover {
+  background: var(--paper-sunk);
+  color: var(--accent-ink);
+}
 
-.m-body { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.m-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
 
 .m-wrap {
   max-width: 1040px;
@@ -109,19 +142,52 @@ onMounted(() => maintainStore.load());
   box-shadow: var(--shadow-card);
 }
 
-.m-card-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+.m-card-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 12px;
+}
 
-.m-card-head h2 { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 15px; }
+.m-card-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 15px;
+}
 
-.m-card-head .icon { color: var(--accent-ink); }
+.m-card-head .icon {
+  color: var(--accent-ink);
+}
 
-.m-sub { font-size: 12px; color: var(--ink-faint); }
+.m-sub {
+  font-size: 12px;
+  color: var(--ink-faint);
+}
 
-.m-denied { padding: 40px 20px; text-align: center; }
+.m-denied {
+  padding: 40px 20px;
+  text-align: center;
+}
 
-.m-denied h2 { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 8px; font-size: 17px; }
+.m-denied h2 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 17px;
+}
 
-.m-denied p { margin: 0 0 16px; color: var(--ink-soft); font-size: 13px; }
+.m-denied p {
+  margin: 0 0 16px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
 
-.m-denied .primary-btn { display: inline-block; text-decoration: none; }
+.m-denied .primary-btn {
+  display: inline-block;
+  text-decoration: none;
+}
 </style>

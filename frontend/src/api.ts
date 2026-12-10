@@ -16,15 +16,25 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const response = await fetch(path, { ...options, headers: authHeaders(options.headers as Record<string, string>) });
-  const payload = (await response.json().catch(() => ({}))) as T & ErrorResponse;
+export async function api<T>(
+  path: string,
+  options: RequestInit = {},
+): Promise<T> {
+  const response = await fetch(path, {
+    ...options,
+    headers: authHeaders(options.headers as Record<string, string>),
+  });
+  const payload = (await response.json().catch(() => ({}))) as T &
+    ErrorResponse;
   if (response.status === 401) {
     toLogin(); // token 失效：清掉回登录页
     throw new ApiError(payload.detail || t("toast.session-expired"), 401);
   }
   if (!response.ok) {
-    throw new ApiError(payload.detail || t("error.request", response.status), response.status);
+    throw new ApiError(
+      payload.detail || t("error.request", response.status),
+      response.status,
+    );
   }
   return payload;
 }

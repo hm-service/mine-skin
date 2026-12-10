@@ -47,7 +47,13 @@ interface MaintainState {
   toast: { message: string; kind: ToastKind; visible: boolean };
 }
 
-const emptyDraft = (): Draft => ({ username: "", playerName: "", password: "", role: "normal", uuid: "" });
+const emptyDraft = (): Draft => ({
+  username: "",
+  playerName: "",
+  password: "",
+  role: "normal",
+  uuid: "",
+});
 
 /** 与 core 的规则保持一致：游戏内名称 ^[A-Za-z0-9_]{3,16}$、UUID 32 位十六进制（可带横线）。
  *  前端先拦一道只是为了不用等一次往返，真正的闸门仍在后端。 */
@@ -58,18 +64,29 @@ const MAX_USERNAME_LENGTH = 32;
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 64;
 // UUID：本地故意宽松（带 `i`），大写不在这里拦 —— 失焦时折成小写、发请求前再折一次。
-const UUID_PATTERN = /^(?:[0-9a-f]{32}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i;
+const UUID_PATTERN =
+  /^(?:[0-9a-f]{32}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i;
 
 /** 校验一组账号字段；返回错误文案，通过则返回空串。密码留空表示不改（编辑时）。 */
-function validateAccount({ username, playerName, uuid, password }: Omit<Draft, "role">): string {
-  if ([...username].length > MAX_USERNAME_LENGTH) return t("valid.username-long");
+function validateAccount({
+  username,
+  playerName,
+  uuid,
+  password,
+}: Omit<Draft, "role">): string {
+  if ([...username].length > MAX_USERNAME_LENGTH)
+    return t("valid.username-long");
   if (!USERNAME_PATTERN.test(username)) return t("valid.username");
   if (!PLAYER_NAME_PATTERN.test(playerName)) return t("valid.player-name");
   if (uuid && !UUID_PATTERN.test(uuid)) return t("valid.uuid");
   if (password) {
     const length = [...password].length;
     if (length < MIN_PASSWORD_LENGTH || length > MAX_PASSWORD_LENGTH) {
-      return t("valid.password-length", MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH);
+      return t(
+        "valid.password-length",
+        MIN_PASSWORD_LENGTH,
+        MAX_PASSWORD_LENGTH,
+      );
     }
     if (!PASSWORD_PATTERN.test(password)) return t("valid.password-charset");
   }
@@ -94,8 +111,11 @@ function createStore() {
 
   /* ── 派生 ────────────────────────────────────────────────────── */
 
-  const me = computed(() => state.users.find((user) => user.uuid === state.me?.uuid) ?? state.me);
-  const isSelf = (user: Player): boolean => Boolean(state.me && user.uuid === state.me.uuid);
+  const me = computed(
+    () => state.users.find((user) => user.uuid === state.me?.uuid) ?? state.me,
+  );
+  const isSelf = (user: Player): boolean =>
+    Boolean(state.me && user.uuid === state.me.uuid);
 
   /** 后端每次写操作都回一份整表快照，前端直接换掉，不做局部拼接。 */
   function applySnapshot(payload: UsersResponse): void {
@@ -151,7 +171,8 @@ function createStore() {
    * 输入框失焦时折成它 —— 大小写与横线都折，不折的话「看到的」和「存下来的」不一样，
    * 容易让人以为横线也进了库。不边打边改，免得光标乱跳。
    */
-  const canonicalUuid = (value: string): string => value.trim().toLowerCase().replaceAll("-", "");
+  const canonicalUuid = (value: string): string =>
+    value.trim().toLowerCase().replaceAll("-", "");
 
   function lowerDraftUuid(): void {
     state.draft.uuid = canonicalUuid(state.draft.uuid);
@@ -243,17 +264,20 @@ function createStore() {
     state.saving = true;
     try {
       // 路径用的是「原始 uuid」（账号身份），body 里才是要改成的新 uuid
-      const payload = await api<UsersResponse>(`/api/admin/users/${editing.original.uuid}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          uuid: canonicalUuid(editing.uuid),
-          username: editing.username.trim(),
-          playerName: editing.playerName.trim(),
-          role: editing.role,
-          ...(editing.password ? { password: editing.password } : {}),
-        }),
-      });
+      const payload = await api<UsersResponse>(
+        `/api/admin/users/${editing.original.uuid}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            uuid: canonicalUuid(editing.uuid),
+            username: editing.username.trim(),
+            playerName: editing.playerName.trim(),
+            role: editing.role,
+            ...(editing.password ? { password: editing.password } : {}),
+          }),
+        },
+      );
       applySnapshot(payload);
       state.editing = null;
       // 改的是自己的凭据：旧 token 已经失效，直接回登录页
@@ -277,7 +301,11 @@ function createStore() {
   async function remove(user: Player): Promise<void> {
     if (!confirm(t("user.delete-confirm", user.playerName))) return;
     try {
-      applySnapshot(await api<UsersResponse>(`/api/admin/users/${user.uuid}`, { method: "DELETE" }));
+      applySnapshot(
+        await api<UsersResponse>(`/api/admin/users/${user.uuid}`, {
+          method: "DELETE",
+        }),
+      );
       toast(t("user.deleted", user.playerName));
     } catch (error) {
       fail(error);

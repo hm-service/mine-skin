@@ -9,7 +9,11 @@ import { modelShort, store, thumbnailFor } from "@/store";
 import { shortId } from "@/tags";
 import type { Item } from "@/types";
 
-const props = defineProps<{ item: Item; mark: "equipped" | "staged" | ""; writable: boolean }>();
+const props = defineProps<{
+  item: Item;
+  mark: "equipped" | "staged" | "";
+  writable: boolean;
+}>();
 const emit = defineEmits<{
   (e: "select", item: Item): void;
   (e: "favorite", item: Item): void;
@@ -30,13 +34,13 @@ const shownTags = computed(() => (props.item.tags ?? []).slice(0, 2));
 async function draw(): Promise<void> {
   failed.value = false;
   try {
-  const image = await thumbnailFor(props.item);
-  const element = canvas.value;
-  if (!element) return; // 卡片还没挂上（ref 为空）就没地方画
-  // 模型已并进 kind（skin.steve / skin.alex），2D 预览按 kind 画
-  renderPreview(element, image, props.item.kind);
+    const image = await thumbnailFor(props.item);
+    const element = canvas.value;
+    if (!element) return; // 卡片还没挂上（ref 为空）就没地方画
+    // 模型已并进 kind（skin.steve / skin.alex），2D 预览按 kind 画
+    renderPreview(element, image, props.item.kind);
   } catch {
-  failed.value = true;
+    failed.value = true;
   }
 }
 
@@ -49,27 +53,51 @@ watch(() => props.item.kind, draw);
 
 <template>
   <!-- data-id 是给 CDP 验证脚本（shot.mjs 的 --eval）按卡片选元素的稳定钩子，别删 -->
-  <article class="card"
-           :class="{ cape: item.category === 'cape', builtin: item.readonly,
-                     equipped: mark === 'equipped', staged: mark === 'staged' }"
-           role="listitem" :data-id="item.id" @click="emit('select', item)"
-           @mouseenter="store.hoverCard(item, $event)" @mouseleave="store.unhoverCard(item)">
-    <button v-if="writable" class="fav-btn" :class="{ on: item.favorite }" type="button"
-            :title="item.favorite ? t('action.unfavorite') : t('action.favorite')" @click.stop="emit('favorite', item)">
-      <svg class="icon"><use href="#i-star"/></svg>
+  <article
+    class="card"
+    :class="{
+      cape: item.category === 'cape',
+      builtin: item.readonly,
+      equipped: mark === 'equipped',
+      staged: mark === 'staged',
+    }"
+    role="listitem"
+    :data-id="item.id"
+    @click="emit('select', item)"
+    @mouseenter="store.hoverCard(item, $event)"
+    @mouseleave="store.unhoverCard(item)"
+  >
+    <button
+      v-if="writable"
+      class="fav-btn"
+      :class="{ on: item.favorite }"
+      type="button"
+      :title="item.favorite ? t('action.unfavorite') : t('action.favorite')"
+      @click.stop="emit('favorite', item)"
+    >
+      <svg class="icon"><use href="#i-star" /></svg>
     </button>
-    <button v-if="!item.readonly && writable" class="edit-btn" type="button" :title="t('action.edit')"
-            @click.stop="emit('edit', item)">
-      <svg class="icon"><use href="#i-pencil"/></svg>
+    <button
+      v-if="!item.readonly && writable"
+      class="edit-btn"
+      type="button"
+      :title="t('action.edit')"
+      @click.stop="emit('edit', item)"
+    >
+      <svg class="icon"><use href="#i-pencil" /></svg>
     </button>
     <div class="thumb">
       <canvas v-show="!failed" ref="canvas"></canvas>
       <span v-if="failed" class="meta">{{ t("card.load-failed") }}</span>
     </div>
-    <span v-if="item.readonly" class="builtin-flag">{{ t("card.builtin") }}</span>
+    <span v-if="item.readonly" class="builtin-flag">{{
+      t("card.builtin")
+    }}</span>
     <div class="tags">
-      <TagCapsule v-for="tag in shownTags" :key="tag" :tag="tag"/>
-      <span v-if="!item.tags || !item.tags.length" class="tag-empty">{{ short }}</span>
+      <TagCapsule v-for="tag in shownTags" :key="tag" :tag="tag" />
+      <span v-if="!item.tags || !item.tags.length" class="tag-empty">{{
+        short
+      }}</span>
     </div>
     <span class="meta">{{ label }} · {{ item.width }}×{{ item.height }}</span>
   </article>
@@ -87,17 +115,27 @@ watch(() => props.item.kind, draw);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--paper);
-  transition: transform .15s, border-color .15s, box-shadow .15s;
+  transition:
+    transform 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
   /* 高度必须恒定（缩略图 112 + 一行标签 22 + 一行信息 + 上下内边距 = 188，即 .grid 的 --grid-row）：
    虚拟化按 --grid-row 算位置，行高一旦随内容漂移，滚动位置就会和渲染窗口对不上。 */
   content-visibility: auto;
   contain-intrinsic-size: auto 188px;
 }
 
-.card:hover { transform: translateY(-2px); border-color: var(--line-strong); box-shadow: var(--shadow-pop); }
+.card:hover {
+  transform: translateY(-2px);
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-pop);
+}
 
 /* 两种线框：绿色是服务器上正在用的，琥珀色是选中了但还没保存的 */
-.card.equipped { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.card.equipped {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
 
 .card.staged {
   border-color: var(--warn);
@@ -115,11 +153,13 @@ watch(() => props.item.kind, draw);
   height: 100%;
   width: auto;
   image-rendering: pixelated;
-  filter: drop-shadow(0 6px 6px rgba(22, 28, 45, .16));
+  filter: drop-shadow(0 6px 6px rgba(22, 28, 45, 0.16));
 }
 
 /* 披风贴图矮（32 高），给它居中；高度仍与皮肤卡一致，行高才统一 */
-.card.cape .thumb { align-items: center; }
+.card.cape .thumb {
+  align-items: center;
+}
 
 /* 标签区只占一行：最多两个 chip，其余标签在悬浮面板里看。
    width: 100% 是必须的：否则这个容器会缩到内容宽度，百分比上限跟着缩，
@@ -141,7 +181,8 @@ watch(() => props.item.kind, draw);
   text-overflow: ellipsis;
 }
 
-.fav-btn, .edit-btn {
+.fav-btn,
+.edit-btn {
   position: absolute;
   top: 5px;
   width: 24px;
@@ -153,24 +194,46 @@ watch(() => props.item.kind, draw);
   border-radius: 8px;
   background: transparent;
   color: var(--line-strong);
-  transition: all .15s;
+  transition: all 0.15s;
 }
 
-.fav-btn { right: 5px; }
+.fav-btn {
+  right: 5px;
+}
 
-.edit-btn { left: 5px; opacity: 0; color: var(--ink-faint); }
+.edit-btn {
+  left: 5px;
+  opacity: 0;
+  color: var(--ink-faint);
+}
 
-.card:hover .edit-btn { opacity: 1; }
+.card:hover .edit-btn {
+  opacity: 1;
+}
 
-.fav-btn .icon { width: 15px; height: 15px; }
+.fav-btn .icon {
+  width: 15px;
+  height: 15px;
+}
 
-.edit-btn .icon { width: 15px; height: 15px; }
+.edit-btn .icon {
+  width: 15px;
+  height: 15px;
+}
 
-.fav-btn:hover { background: #fff6e0; color: var(--warn); border-color: #f6e2b4; }
+.fav-btn:hover {
+  background: #fff6e0;
+  color: var(--warn);
+  border-color: #f6e2b4;
+}
 
-.fav-btn.on { color: var(--warn); }
+.fav-btn.on {
+  color: var(--warn);
+}
 
-.fav-btn.on .icon { fill: currentColor; }
+.fav-btn.on .icon {
+  fill: currentColor;
+}
 
 .edit-btn:hover {
   background: var(--accent-soft);
@@ -188,8 +251,11 @@ watch(() => props.item.kind, draw);
   background: #eef1f8;
   color: var(--ink-faint);
   font-size: 10px;
-  letter-spacing: .04em;
+  letter-spacing: 0.04em;
 }
 
-.card.builtin:hover .builtin-flag { background: var(--accent-soft); color: var(--accent-ink); }
+.card.builtin:hover .builtin-flag {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
 </style>

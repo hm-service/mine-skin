@@ -109,7 +109,10 @@ export class Preview3D {
     this.viewer.globalLight.intensity = AMBIENT * LAMBERT_RECIPROCAL;
     this.viewer.cameraLight.intensity = KEY * LAMBERT_RECIPROCAL;
     this.viewer.cameraLight.decay = 0;
-    this.viewer.cameraLight.position.set(...KEY_DIR).normalize().multiplyScalar(KEY_DISTANCE);
+    this.viewer.cameraLight.position
+      .set(...KEY_DIR)
+      .normalize()
+      .multiplyScalar(KEY_DISTANCE);
     this.viewer.animation = ANIMATION_FACTORIES.idle();
 
     this.observer = new ResizeObserver(() => this.resize());
