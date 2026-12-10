@@ -19,9 +19,10 @@ import (
 	"mine-skin/builtin"
 )
 
-// version 是根元数据里的 implementationVersion，也是启动日志里的一条。
-// 采用 yyyy.MM.dd-x 的日期形式，x 是当日第 x 个发版，从 1 起。
-const version = "2026.12.02-1"
+// version 是构建时注入的版本号（`-ldflags "-X main.version=..."`），
+// 同时是根元数据里的 implementationVersion 与启动日志里的一条。
+// 发版格式 vYYYY.MM.DD-x（x 是当日第 x 个发版，从 1 起）；本地直接构建时保持 dev。
+var version = "dev"
 
 // shutdownTimeout 是优雅关闭的时限：等在手请求最多等这么久，
 // 超时就强制关掉，进程以 254 退出。
@@ -138,19 +139,20 @@ func readInitPassword() string {
 	return password
 }
 
-// applyTimezone 定进程时区：TZ 没设就用约定的默认值，设了就必须是 Go 认得的地名。
-// 镜像只装了 tzdata、没有 /etc/localtime，不定的话日志与审计会落成 UTC；
-// 名字写错时 Go 会静默退回 UTC，干脆在启动时报出来。
-func applyTimezone() error {
+// checkTimezone 校验 TZ：没设就沿用运行环境的时区（Windows 是系统时区，容器里没有
+// /etc/localtime 就是 UTC，由部署方显式设置）；设了就必须是 Go 认得的地名 ——
+// 名字写错时 Go 会静默退回 UTC，日志与审计时间戳跟着错，宁可在启动时报出来。
+//
+// 这里只校验、不改 time.Local：Unix 上 Go 自己会按 TZ 设定，Windows 上 Go 不读 TZ，
+// 显式赋值在 Windows 需要额外的时区库，不值得。
+func checkTimezone() error {
 	name := os.Getenv("TZ")
 	if name == "" {
-		name = "Asia/Shanghai"
+		return nil
 	}
-	location, err := time.LoadLocation(name)
-	if err != nil {
+	if _, err := time.LoadLocation(name); err != nil {
 		return fmt.Errorf("TZ is not a valid time zone name %q: %w", name, err)
 	}
-	time.Local = location
 	return nil
 }
 
@@ -174,8 +176,8 @@ func newRootHandler(instance *app.App, files fs.FS, limits concurrencyLimits) ht
 
 func main() {
 	initLogger()
-	// 时区要赶在第一条日志之前定下来，否则启动日志与审计会先落成 UTC。
-	if err := applyTimezone(); err != nil {
+	// 时区校验赶在第一条日志之前：名字写错时启动日志与审计会先落成 UTC。
+	if err := checkTimezone(); err != nil {
 		slog.Error("init failed", slog.Any("error", err))
 		os.Exit(1)
 	}

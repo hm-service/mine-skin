@@ -14,8 +14,9 @@ import (
 
 // 版本号用日期形式 yyyy.MM.dd-x：发版按天定位，x 是当日第几个，从 1 起。
 func TestVersionFormat(t *testing.T) {
-	if ok, _ := regexp.MatchString(`^\d{4}\.\d{2}\.\d{2}-[1-9]\d*$`, version); !ok {
-		t.Errorf("version = %q，想要 yyyy.MM.dd-x", version)
+	// 本地直接构建是 dev；发版由 CI 以 -X main.version=vYYYY.MM.DD-x 注入。
+	if ok, _ := regexp.MatchString(`^(dev|v\d{4}\.\d{2}\.\d{2}-[1-9]\d*)$`, version); !ok {
+		t.Errorf("version = %q，想要 dev 或 vYYYY.MM.DD-x", version)
 	}
 }
 
@@ -193,20 +194,21 @@ func TestReadInitPasswordUnsetEnv(t *testing.T) {
 	}
 }
 
-// TZ 没设就用约定的默认值，设了就用它；名字写错直接失败（退成 UTC 就是静默降级）。
-func TestApplyTimezone(t *testing.T) {
+// TZ 没设就沿用运行环境的时区；设了就必须是 Go 认得的地名，名字写错直接失败
+// （退成 UTC 就是静默降级）。校验本身不改 time.Local：Unix 上 Go 自己会按 TZ 设定，
+// Windows 上 Go 不读 TZ。
+func TestCheckTimezone(t *testing.T) {
 	previous := time.Local
 	t.Cleanup(func() { time.Local = previous })
 
 	cases := []struct {
 		name    string
 		tz      string
-		want    string
 		wantErr bool
 	}{
-		{name: "没设用默认值", want: "Asia/Shanghai"},
-		{name: "UTC", tz: "UTC", want: "UTC"},
-		{name: "Asia/Shanghai", tz: "Asia/Shanghai", want: "Asia/Shanghai"},
+		{name: "没设沿用运行环境"},
+		{name: "UTC", tz: "UTC"},
+		{name: "Asia/Shanghai", tz: "Asia/Shanghai"},
 		{name: "地名写错", tz: "Asia/Shanghi", wantErr: true},
 		{name: "不是地名", tz: "Shanghai", wantErr: true},
 	}
@@ -214,19 +216,20 @@ func TestApplyTimezone(t *testing.T) {
 	for _, item := range cases {
 		t.Run(item.name, func(t *testing.T) {
 			t.Setenv("TZ", item.tz)
+			local := time.Local
 
-			err := applyTimezone()
+			err := checkTimezone()
 			if item.wantErr {
 				if err == nil {
-					t.Fatalf("applyTimezone() = nil，想要报错")
+					t.Fatalf("checkTimezone() = nil，想要报错")
 				}
 				return
 			}
 			if err != nil {
-				t.Fatalf("applyTimezone() 报错: %v", err)
+				t.Fatalf("checkTimezone() 报错: %v", err)
 			}
-			if got := time.Local.String(); got != item.want {
-				t.Errorf("time.Local = %q，想要 %q", got, item.want)
+			if time.Local != local {
+				t.Errorf("checkTimezone 不该改 time.Local")
 			}
 		})
 	}
