@@ -12,7 +12,6 @@ import (
 	"image"
 	"image/color"
 	"image/png"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -22,6 +21,7 @@ import (
 	"mine-skin/builtin"
 	"mine-skin/core"
 	"mine-skin/db"
+	"mine-skin/internal/testsupport"
 )
 
 func openStore(t *testing.T) *db.Store {
@@ -784,22 +784,10 @@ func TestOpenHardensPermissions(t *testing.T) {
 	}
 	defer store.Close()
 
-	info, err := os.Stat(dir)
-	if err != nil {
-		t.Fatalf("stat 目录失败: %v", err)
-	}
-	if got := info.Mode().Perm(); got != core.DataDirPerm {
-		t.Fatalf("目录权限 = %o，想要 %o", got, core.DataDirPerm)
-	}
+	testsupport.RequireFilePerm(t, dir, core.DataDirPerm)
 	for _, name := range []string{"app.db", "app.db-wal", "app.db-shm"} {
 		t.Run(name, func(t *testing.T) {
-			info, err := os.Stat(filepath.Join(dir, name))
-			if err != nil {
-				t.Fatalf("stat %s 失败: %v", name, err)
-			}
-			if got := info.Mode().Perm(); got != core.SecretPerm {
-				t.Fatalf("%s 权限 = %o，想要 %o", name, got, core.SecretPerm)
-			}
+			testsupport.RequireFilePerm(t, filepath.Join(dir, name), core.SecretPerm)
 		})
 	}
 }

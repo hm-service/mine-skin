@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"mine-skin/core"
+	"mine-skin/internal/testsupport"
 )
 
 // 回归（私钥存在但读不动）：LoadSigningKeys 曾把任何 os.ReadFile 错误都当成
@@ -17,6 +18,7 @@ import (
 // 补一个 0o000（完全不可读写）：那条路径修复前会因写入也失败而侥幸报错，所以它只能
 // 证明「不能覆盖」，区分新旧代码的是 0o200 那条。
 func TestLoadSigningKeysFailsOnUnreadablePrivateKey(t *testing.T) {
+	testsupport.SkipPOSIX(t, "chmod 制造读不动的私钥")
 	if os.Geteuid() == 0 {
 		t.Skip("root 无视文件权限位，构造不出「读不动」")
 	}

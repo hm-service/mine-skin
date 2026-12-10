@@ -13,6 +13,7 @@ import (
 
 	"mine-skin/builtin"
 	"mine-skin/core"
+	"mine-skin/internal/testsupport"
 )
 
 // openInstance 起一个真实实例（内置资源照灌，不播种任何测试账号）。
@@ -177,6 +178,7 @@ func TestVerifyCredentialsUnderConcurrency(t *testing.T) {
 // 启动时把权限收紧，readyz 持续断言；谁把权限放开就立刻不认。
 func TestReadyzGuaranteesDataDirPermissions(t *testing.T) {
 	t.Parallel()
+	testsupport.SkipPOSIX(t, "DATA_DIR 的 0700 权限位")
 
 	instance := openInstance(t, nil)
 	dir := instance.Config.DataDir
@@ -238,6 +240,7 @@ func TestReadyzGuaranteesDataDirPermissions(t *testing.T) {
 // DATA_DIR="." 指的是真实工作目录，同样要在启动时收紧、被 readyz 断言；
 // 先放开再启动，才能证明收紧确实发生了而不是本来就这样。
 func TestReadyzTightensDotDataDir(t *testing.T) {
+	testsupport.SkipPOSIX(t, "DATA_DIR 的 0700 权限位")
 	t.Chdir(t.TempDir())
 	if err := os.Chmod(".", 0o755); err != nil {
 		t.Fatalf("改权限失败: %v", err)

@@ -3,7 +3,6 @@ package app
 import (
 	"fmt"
 	"io/fs"
-	"os"
 	"path/filepath"
 
 	"mine-skin/core"
@@ -27,7 +26,7 @@ func hardenDataDir(dir string) error {
 	if err != nil {
 		return fmt.Errorf("resolve data dir: %w", err)
 	}
-	if err := os.Chmod(abs, core.DataDirPerm); err != nil {
+	if err := core.TightenPerm(abs, core.DataDirPerm); err != nil {
 		return fmt.Errorf("tighten data dir permissions: %w", err)
 	}
 	for name, mode := range expectedPerm {
@@ -53,20 +52,12 @@ func checkDataDir(dir string) error {
 	if err != nil {
 		return fmt.Errorf("resolve data dir: %w", err)
 	}
-	info, err := os.Stat(abs)
-	if err != nil {
+	if err := core.CheckPerm(abs, core.DataDirPerm); err != nil {
 		return fmt.Errorf("data dir unusable: %w", err)
 	}
-	if perm := info.Mode().Perm(); perm != core.DataDirPerm {
-		return fmt.Errorf("data dir mode is %o, want %o", perm, core.DataDirPerm)
-	}
 	for name, want := range expectedPerm {
-		info, err := os.Stat(filepath.Join(abs, name))
-		if err != nil {
+		if err := core.CheckPerm(filepath.Join(abs, name), want); err != nil {
 			return fmt.Errorf("%s unusable: %w", name, err)
-		}
-		if perm := info.Mode().Perm(); perm != want {
-			return fmt.Errorf("%s mode is %o, want %o", name, perm, want)
 		}
 	}
 	return nil

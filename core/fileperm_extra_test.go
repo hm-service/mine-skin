@@ -8,11 +8,14 @@ import (
 	"testing"
 
 	"mine-skin/core"
+	"mine-skin/internal/testsupport"
 )
 
 // TightenPerm 只把「路径不存在」当成可以忽略；其它错误（例如路径中间隔着普通文件，
 // 返回 ENOTDIR）必须原样报出来，不能和「不存在」混为一谈。
 func TestTightenPermDistinguishesBrokenPathFromMissing(t *testing.T) {
+	testsupport.SkipPOSIX(t, "chmod 对非法路径的错误语义")
+
 	// 不存在的路径：忽略
 	if err := core.TightenPerm(filepath.Join(t.TempDir(), "不存在"), core.SecretPerm); err != nil {
 		t.Errorf("路径不存在不该报错: %v", err)
