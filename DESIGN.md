@@ -13,7 +13,7 @@
 | 变量                   | 默认值                 | 用途                                                       |
 | ---------------------- | ---------------------- | ---------------------------------------------------------- |
 | DATA_DIR               | `/data`                | 数据存储目录：`app.db` 与 `private.pem`                    |
-| TZ                     | `Asia/Shanghai`        | 时区，用于日志时间戳                                       |
+| TZ                     | 空（Go 默认）          | 时区，用于日志时间戳；容器里没有 `/etc/localtime`，不设就是 UTC，需要时由部署方自己设 |
 | HOST                   | `0.0.0.0`              | 监听 IP（只收 IP 字面量）                                  |
 | PORT                   | `8080`                 | 监听端口                                                   |
 | INIT_USERNAME          | `admin`                | 首次启动建的**管理员账号名**（登录用；角色名固定 `admin`） |
@@ -63,6 +63,8 @@
 | `public.pem`                   | `0644` | 它本身就是公开信息（根元数据里会给出） |
 
 启动时若无法收紧（如只读挂载）即启动失败；运行期被放开（如误 `chmod 644`）则 `/readyz` 变 `503`。
+
+Windows 没有 POSIX 权限位：`TightenPerm` 为空操作、`CheckPerm` 只要求路径存在，`/readyz` 不再因权限位变 `503`；数据目录是否可写仍由 `/readyz` 的临时文件探针保证。
 
 ## 2. 页面
 
@@ -465,3 +467,14 @@ flowchart TD
 - **身份组不当凭据用**：token 里不含角色，每次请求现查库；改 `role` 立即生效，旧 token 不作废但下一次请求就被挡。
 - **凭据变更即掉线**：管理员改了某账号的 uuid / 账号名 / 密码，该账号的 token 立刻失效，前端拿 `401` 清 token 回 `/auth`；改自己时也一样。
 - **写与失败都留痕**：登录尝试（含失败）与每一笔写操作各写一条审计（[5.4](#54-审计记录)）；登录失败不区分「账号不存在」与「密码错」。
+
+## 6. 构建、测试与发版
+
+- 工具链：Go 1.27.5、Node 26.15.0、pnpm 12.28.0。
+- 前端：`pnpm --dir frontend install --frozen-lockfile` 后 `pnpm --dir frontend build`，产物 `frontend/dist/` 由 `go:embed` 嵌进二进制。
+- 四端交叉编译（`CGO_ENABLED=0`，纯静态）：`dist/app-<os>-<arch>`，`os` 取 linux / windows，`arch` 取 amd64 / arm64；Windows 产物带 `.exe`。
+- 时区：应用不预定 `TZ`。为空时沿用运行环境时区（容器里没有 `/etc/localtime` 就是 UTC，Windows 跟随系统时区），非空时启动校验必须是合法 IANA 地名；要本地时间由部署方自己设（如写进 `~/.env.mine-skin`）。
+- 版本号：`vYYYY.MM.DD-x`（`x` = 当日第 x 次发版），取自 tag 名或手动输入；构建时以 `-X main.version` 注入，启动日志的 `version` 字段与根元数据的 `implementationVersion` 可见。
+- CI：push 到 main 只跑测试（Go 与前端检查），不构建二进制与镜像。
+- 发版：tag 推送触发 Release —— 测试 → 4 个平台/架构二进制 + 多架构镜像（版本 tag 与 latest 推 GHCR 与 ACR）→ 创建 GitHub Release；补发用工作流手填版本号，只覆盖同名资产。
+- 测试以 Linux 为准：依赖 POSIX 权限位、`chmod` 失败注入与大小写敏感文件系统的用例在 Windows 上跳过（`internal/testsupport`）。
