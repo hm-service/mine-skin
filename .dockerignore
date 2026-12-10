@@ -12,8 +12,8 @@
 
 # 构建镜像用不到的文档与部署描述
 /docs/
+/code-reviews/
 /README.md
 /DESIGN.md
 /AGENTS.md
 /*.container
-/justfile
