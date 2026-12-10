@@ -137,5 +137,5 @@ tools/                     # fetch_builtin.py（抓官方皮肤，一次性脚�
 ## 9. 参考
 
 1. [Yggdrasil 服务端技术规范](https://yushijinhun.github.io/authlib-injector/zh/Yggdrasil-服务端技术规范.html)
-2. [Blessing Skin Server](https://github.com/bs-community/blessing-skin-server)
-3. [skinview3d](https://github.com/bs-community/skinview3d)
+2. [Blessing Skin Server](https://github.com/bs-community/blessing-skin-server) —— 参考版本 [`52f6fef`](https://github.com/bs-community/blessing-skin-server/tree/52f6fef)
+3. [skinview3d](https://github.com/bs-community/skinview3d) —— 参考版本 [`84906e9`](https://github.com/bs-community/skinview3d/tree/84906e9)
