@@ -43,9 +43,6 @@ RUN go mod download
 COPY . .
 COPY --from=frontend /build/frontend/dist ./frontend/dist
 
-# distroless 没有 shell：数据目录只能在构建期建好，属主交给运行用户 1000:1000
-RUN mkdir -p /out/data && chown 1000:1000 /out/data && chmod 700 /out/data
-
 # -ldflags="-w -s"：移除调试信息与符号表，明显减小二进制
 # -trimpath 从编译后的可执行文件中移除所有本地文件系统路径，以生成可复现的构建结果
 RUN GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
@@ -55,17 +52,13 @@ RUN GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
 # 第三阶段：运行
 # ==========================================
 # Go 静态二进制不需要 libc：用 distroless static（无 shell、无包管理器，自带
-# ca-certificates 与 tzdata），运行时不再是 root。
+# ca-certificates 与 tzdata）。镜像不声明 USER：运行身份（uid/gid）统一由编排层
+# 决定 —— k8s 用 securityContext.runAsUser / runAsGroup，本地 docker run 用 -u。
 FROM ${RUNTIME_IMAGE}
-
-# distroless 不能 RUN mkdir：镜像里的 /data 由构建阶段建好并 chown 给 1000:1000；
-# 挂载的持久卷（k8s PVC）需要 fsGroup 或事先 chown 成同一属主，否则应用无法写入。
-COPY --from=builder --chown=1000:1000 /out/data /data
 
 # 运行时只有这一个二进制：前端产物已经 go:embed 进去，frontend/ 整个不进最终镜像
 COPY --from=builder /build/app.bin /app.bin
 
-USER 1000:1000
 VOLUME ["/data"]
 EXPOSE 8080
 
