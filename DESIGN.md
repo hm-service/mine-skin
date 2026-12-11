@@ -66,6 +66,8 @@
 
 Windows 没有 POSIX 权限位：`TightenPerm` 为空操作、`CheckPerm` 只要求路径存在，`/readyz` 不再因权限位变 `503`；数据目录是否可写仍由 `/readyz` 的临时文件探针保证。
 
+运行镜像以 uid / gid `1000:1000` 启动（distroless static），`/data` 必须归这个用户所有：镜像内的空 `/data` 在构建期已 `chown`，挂载持久卷时由编排层（initContainer `chown` 或事先 `chown`）保证属主一致。
+
 ## 2. 页面
 
 ### 2.1. /
@@ -440,7 +442,7 @@ flowchart LR
 | 日志不落文件、审计走 stdout                   | 由容器运行时统一轮转与收集                                                                            | 无内置查看入口                                                                |
 | 贴图管理自建，未实现规范的材质上传接口        | 上传流程需与本站的预检、标签、收藏联动                                                                | 角色属性不返回 `uploadableTextures`，第三方客户端无法直接修改材质             |
 | 每账号最多 8 个令牌，超出先吊销最旧的         | 规范要求服务端限制令牌数；内存表不能随登录次数无界增长                                                | 同一账号开第 9 个客户端时最早那个被静默登出，得重新 `authenticate`            |
-| 部署用 Quadlet 单容器，不用 kube Pod          | 一个单元文件管镜像、卷、健康检查与重启，变量集中在 `~/.env.<app>`                                     | 没有 readiness 探针；健康检查只打 `/livez`                                    |
+| 部署用 Quadlet 单容器，不用 kube Pod          | 一个单元文件管镜像、卷与重启，变量集中在 `~/.env.<app>`                                               | 没有 readiness 探针；distroless 里没有 wget，单元不做容器内健康检查（生产用 k8s 的 httpGet 探针） |
 
 ### 5.8. 用户事件流
 
@@ -473,6 +475,7 @@ flowchart TD
 - 工具链：Go 1.27.5、Node 26.15.0、pnpm 12.28.0。
 - 前端：`pnpm --dir frontend install --frozen-lockfile` 后 `pnpm --dir frontend build`，产物 `frontend/dist/` 由 `go:embed` 嵌进二进制。
 - 四端交叉编译（`CGO_ENABLED=0`，纯静态）：`dist/app-<os>-<arch>`，`os` 取 linux / windows，`arch` 取 amd64 / arm64；Windows 产物带 `.exe`。
+- 运行镜像：`gcr.io/distroless/static-debian13`（无 shell，自带 ca-certificates 与 tzdata），以 `1000:1000` 启动；国内构建可用 `--build-arg RUNTIME_IMAGE=m.daocloud.io/gcr.io/distroless/static-debian13`。
 - 时区：应用不预定 `TZ`。为空时沿用运行环境时区（容器里没有 `/etc/localtime` 就是 UTC，Windows 跟随系统时区），非空时启动校验必须是合法 IANA 地名；要本地时间由部署方自己设（如写进 `~/.env.mine-skin`）。
 - 版本号：`vYYYY.MM.DD-x`（`x` = 当日第 x 次发版），取自 tag 名或手动输入；构建时以 `-X main.version` 注入，启动日志的 `version` 字段与根元数据的 `implementationVersion` 可见。
 - CI：push 到 main 只跑测试（Go 与前端检查），不构建二进制与镜像。
