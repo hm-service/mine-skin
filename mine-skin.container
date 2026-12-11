@@ -11,11 +11,8 @@ NoNewPrivileges=true
 ReadOnly=true
 DropCapability=ALL
 Environment=TRUSTED_PROXIES=127.0.0.1/32,::1/128
-# Secret 等运行时变量从 %h/.env.%N 读取
 EnvironmentFile=%h/.env.%N
 Volume=%N-data:/data
-# 运行镜像 distroless 里没有 wget / sh，容器内健康检查无法执行；
-# 用这台单元部署时没有存活探针，生产用 k8s 的 httpGet 探针。
 
 [Service]
 Restart=always
