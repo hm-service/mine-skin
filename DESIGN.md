@@ -475,7 +475,7 @@ flowchart TD
 - 工具链：Go 1.27.5、Node 26.15.0、pnpm 12.28.0。
 - 前端：`pnpm --dir frontend install --frozen-lockfile` 后 `pnpm --dir frontend build`，产物 `frontend/dist/` 由 `go:embed` 嵌进二进制。
 - 四端交叉编译（`CGO_ENABLED=0`，纯静态）：`dist/app-<os>-<arch>`，`os` 取 linux / windows，`arch` 取 amd64 / arm64；Windows 产物带 `.exe`。
-- 运行镜像：`gcr.io/distroless/static-debian13`（无 shell，自带 ca-certificates 与 tzdata），不声明 `USER`，运行身份由编排层指定；国内构建可用 `--build-arg RUNTIME_IMAGE=m.daocloud.io/gcr.io/distroless/static-debian13`。
+- 运行镜像：`gcr.io/distroless/static-debian13`（无 shell，自带 ca-certificates 与 tzdata），不声明 `USER`，运行身份由编排层指定；国内拉取靠本机 podman `registries.conf` 与 buildx `buildkitd.toml` 的 mirror 配置，不写进 Dockerfile。
 - 时区：应用不预定 `TZ`。为空时沿用运行环境时区（容器里没有 `/etc/localtime` 就是 UTC，Windows 跟随系统时区），非空时启动校验必须是合法 IANA 地名；要本地时间由部署方自己设（如写进 `~/.env.mine-skin`）。
 - 版本号：`vYYYY.MM.DD-x`（`x` = 当日第 x 次发版），取自 tag 名或手动输入；构建时以 `-X main.version` 注入，启动日志的 `version` 字段与根元数据的 `implementationVersion` 可见。
 - CI：push 到 main 只跑测试（Go 与前端检查），不构建二进制与镜像。

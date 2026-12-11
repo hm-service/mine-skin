@@ -1,7 +1,3 @@
-# 运行时基础镜像：默认 gcr.io 的 distroless static；国内构建可改用镜像代理：
-#   --build-arg RUNTIME_IMAGE=m.daocloud.io/gcr.io/distroless/static-debian13
-ARG RUNTIME_IMAGE=gcr.io/distroless/static-debian13
-
 # ==========================================
 # 第一阶段：构建前端
 # ==========================================
@@ -54,7 +50,8 @@ RUN GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
 # Go 静态二进制不需要 libc：用 distroless static（无 shell、无包管理器，自带
 # ca-certificates 与 tzdata）。镜像不声明 USER：运行身份（uid/gid）统一由编排层
 # 决定 —— k8s 用 securityContext.runAsUser / runAsGroup，本地 docker run 用 -u。
-FROM ${RUNTIME_IMAGE}
+# 国内拉取 gcr.io 由本机的 podman / buildx mirror 配置负责，不写在 Dockerfile 里。
+FROM gcr.io/distroless/static-debian13
 
 # 运行时只有这一个二进制：前端产物已经 go:embed 进去，frontend/ 整个不进最终镜像
 COPY --from=builder /build/app.bin /app.bin
